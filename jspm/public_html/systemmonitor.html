@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OneCollege 360 ERP | System Monitor</title>
+    <link rel="icon" href="data:,">
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/report.css">
+    <link rel="stylesheet" href="assets/css/systemmonitor.css">
+</head>
+
+<body>
+    <!-- LOGIN SCREEN -->
+    <div class="login-overlay" id="login-overlay">
+        <div class="login-card">
+            <div class="login-header">
+                <i data-lucide="activity"></i>
+                <h2>OneCollege 360 ERP</h2>
+                <p>System Monitor & Health</p>
+            </div>
+            <form id="login-form">
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label style="display:block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.875rem;">Admin Email</label>
+                    <input type="email" id="login-email" class="form-control"
+                        style="width:100%; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 0.95rem; outline: none;"
+                        placeholder="admin@institute.com" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 2rem;">
+                    <label style="display:block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.875rem;">Password</label>
+                    <input type="password" id="login-password" class="form-control"
+                        style="width:100%; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 0.95rem; outline: none;"
+                        placeholder="••••••••" required>
+                </div>
+                <button type="submit" id="login-btn" class="btn btn-primary"
+                    style="width:100%; padding: 0.875rem; font-size: 1rem; justify-content: center;">Secure Login</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+    <div id="app-container">
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <a href="admin.html" class="brand" style="text-decoration: none;">
+                <div class="brand-icon-wrapper">
+                    <i data-lucide="activity" style="width: 24px; height: 24px;"></i>
+                </div>
+                <div class="brand-text">
+                    <h2>OneCollege 360</h2>
+                    <span>ERP MONITOR</span>
+                </div>
+                <button id="sidebar-close-btn" class="sidebar-close-btn" type="button" aria-label="Close Menu">
+                    <i data-lucide="x" style="width:20px;height:20px;"></i>
+                </button>
+            </a>
+            <div class="nav-list">
+                <a class="nav-item active">
+                    <i data-lucide="terminal" size="18"></i> Error Logs
+                </a>
+                <a href="admin.html" class="nav-item">
+                    <i data-lucide="arrow-left" size="18"></i> Back to Admin
+                </a>
+                <a class="nav-item" onclick="handleLogout()" style="margin-top: auto; color: var(--red);">
+                    <i data-lucide="log-out" size="18"></i> Logout
+                </a>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+            <div class="topbar header">
+                <div style="display:flex; align-items:center; gap:0.5rem; flex:1; min-width:0;">
+                    <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Toggle Menu">
+                        <i data-lucide="menu" style="width:20px;height:20px;"></i>
+                    </button>
+                    <div class="topbar-title" id="topbar-title">System Error Logs</div>
+                </div>
+                <div style="display: flex; gap: 16px; align-items: center; flex-shrink:0;">
+                    <!-- Admin Portals Switcher -->
+                    <div class="admin-switcher-mount"></div>
+                    <div class="profile-dropdown-container" id="profile-dropdown-container"></div>
+                    <span id="live-indicator" style="font-size: 13px; font-weight: 600; color: var(--success-color); display: flex; align-items: center; gap: 6px;">
+                        <span class="pulse-dot"></span> Live updates active
+                    </span>
+                </div>
+            </div>
+
+            <div class="content-scroll" id="main-scroll-content" style="padding: 1.5rem 2rem; overflow-y: auto; flex: 1;">
+
+                <!-- FILTERS -->
+                <div class="card" style="margin-bottom: 20px; padding: 20px; background: var(--surface-color); border-radius: var(--radius); box-shadow: var(--shadow-sm);">
+                    <div class="filter-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; align-items: flex-end;">
+                        <div class="filter-group">
+                            <label>Log Level</label>
+                            <select id="filter-level" onchange="loadLogs()">
+                                <option value="">All Levels</option>
+                                <option value="ERROR">Error</option>
+                                <option value="WARNING">Warning</option>
+                                <option value="INFO">Info</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Source</label>
+                            <select id="filter-source" onchange="loadLogs()">
+                                <option value="">All Sources</option>
+                                <option value="FRONTEND">Frontend</option>
+                                <option value="DATABASE">Database</option>
+                                <option value="AUTH">Auth</option>
+                                <option value="API">API</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>From Date</label>
+                            <input type="date" id="filter-from-date" onchange="loadLogs()">
+                        </div>
+                        <div class="filter-group">
+                            <label>To Date</label>
+                            <input type="date" id="filter-to-date" onchange="loadLogs()">
+                        </div>
+                        <div class="filter-group">
+                            <button class="btn btn-outline" onclick="clearFilters()" style="width: 100%; height: 38px;">Clear Filters</button>
+                        </div>
+                        <div class="filter-group">
+                            <button class="btn btn-primary" onclick="generateTestError()" style="width: 100%; height: 38px; background: var(--danger-color); border:none;">Trigger Test Error</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TABLE -->
+                <div class="card table-container" style="padding: 0;">
+                    <table class="report-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 170px;">Timestamp</th>
+                                <th style="width: 100px;">Level</th>
+                                <th style="width: 100px;">Source</th>
+                                <th>Message</th>
+                                <th style="width: 80px; text-align: center;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-tbody">
+                            <tr><td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-muted);">Loading logs...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Details Modal -->
+    <div class="modal-overlay" id="details-modal">
+        <div class="modal-panel">
+            <div class="modal-header">
+                <h3 class="modal-title">Log Details</h3>
+                <button class="close-btn" onclick="closeDetailsModal()"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body" style="background: #f8fafc;">
+                <div style="margin-bottom: 1.5rem;">
+                    <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Message</label>
+                    <div id="modal-message" style="font-size: 1rem; font-weight: 600; color: var(--text-main); margin-top: 0.5rem; word-break: break-word;"></div>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+                    <div>
+                        <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Timestamp</label>
+                        <div id="modal-time" style="font-weight: 500; margin-top: 0.25rem;"></div>
+                    </div>
+                    <div>
+                        <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">URL / Route</label>
+                        <div id="modal-url" style="font-weight: 500; margin-top: 0.25rem; word-break: break-all;"></div>
+                    </div>
+                    <div style="grid-column: span 2;">
+                        <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">User ID</label>
+                        <div id="modal-user" style="font-weight: 500; margin-top: 0.25rem; font-family: monospace;"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <label style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">JSON Details & Stack Trace</label>
+                    <pre id="modal-json" style="background: #1e293b; color: #a5b4fc; padding: 1rem; border-radius: 8px; font-size: 0.85rem; overflow-x: auto; margin-top: 0.5rem; white-space: pre-wrap; word-wrap: break-word;"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toasts -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="assets/js/logger.js"></script>
+    <script src="assets/js/systemmonitor.js"></script>
+    <script src="assets/js/saved_accounts.js"></script>
+    <script src="assets/js/admin_switcher.js"></script>
+</body>
+
+</html>

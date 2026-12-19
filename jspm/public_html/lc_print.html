@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaving Certificate</title>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 14px;
+            color: #111;
+            background: #e2e8f0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .page {
+            width: 210mm; /* A4 Portrait width */
+            height: 297mm; /* A4 Portrait height */
+            background: #fff;
+            padding: 15mm;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        
+        .certificate-border {
+            border: 8px double #1e3a8a; /* Deep blue formal border */
+            height: 100%;
+            padding: 30px;
+            position: relative;
+            background-color: #fff;
+            background-image: radial-gradient(#eff6ff 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #1e3a8a;
+            padding-bottom: 20px;
+        }
+        .header h3 {
+            font-size: 24px;
+            margin-bottom: 5px;
+            color: #1e3a8a;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .header p {
+            font-size: 14px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+        .cert-title {
+            font-size: 28px;
+            font-weight: bold;
+            text-transform: uppercase;
+            color: #b91c1c; /* Deep red for emphasis */
+            letter-spacing: 2px;
+            margin-top: 10px;
+        }
+        
+        .top-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        
+        .warning {
+            font-size: 12px;
+            text-align: center;
+            margin-bottom: 30px;
+            font-style: italic;
+            color: #475569;
+        }
+        
+        .fields-container {
+            padding: 0 10px;
+        }
+
+        .field-row {
+            display: flex;
+            margin-bottom: 15px;
+            line-height: 1.6;
+            font-size: 15px;
+            align-items: flex-end;
+        }
+        .field-label {
+            min-width: 200px;
+            font-weight: bold;
+            color: #333;
+        }
+        .field-value {
+            border-bottom: 1px dashed #64748b;
+            flex-grow: 1;
+            padding-left: 10px;
+            font-weight: bold;
+            color: #0f172a;
+            text-transform: uppercase;
+            min-height: 24px;
+        }
+        
+        .boxes {
+            display: inline-flex;
+            gap: 4px;
+        }
+        .box {
+            width: 22px;
+            height: 22px;
+            border: 1px solid #1e3a8a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .box-spacer {
+            width: 12px;
+        }
+        
+        .footer-section {
+            position: absolute;
+            bottom: 30px;
+            left: 30px;
+            right: 30px;
+        }
+
+        .certification-text {
+            margin-top: 40px;
+            margin-bottom: 40px;
+            font-style: italic;
+            text-align: center;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .signatures {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            font-size: 16px;
+            margin-top: 50px;
+        }
+
+        .sig-block {
+            text-align: center;
+            width: 150px;
+            border-top: 1px solid #000;
+            padding-top: 5px;
+        }
+        
+        @media print {
+            body {
+                background: none;
+                display: block;
+            }
+            .page {
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 10mm;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="page" id="print-container">
+        <!-- Content injected via JS -->
+        <div style="text-align: center; width: 100%; margin-top: 40vh;">
+            <h2>Loading Certificate Data...</h2>
+            <p>Please wait.</p>
+        </div>
+    </div>
+
+    <script src="assets/js/logger.js?v=20261105_v22"></script>
+    <script>
+        const SUPABASE_URL = 'https://nlaubmgnlzzrieybrkak.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sYXVibWdubHp6cmlleWJya2FrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxMjg4NjQsImV4cCI6MjA5OTcwNDg2NH0.rPHyUX403TnEvnJ0BiFd2cC97yMnnlr9GAgcdUbsRCE';
+        try {
+            if (!localStorage.getItem('onecollege_auth_token') && localStorage.getItem('jspmapp_auth_token')) {
+                localStorage.setItem('onecollege_auth_token', localStorage.getItem('jspmapp_auth_token'));
+            }
+        } catch(e) {}
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            auth: {
+                storageKey: 'onecollege_auth_token',
+                autoRefreshToken: true,
+                persistSession: true,
+            }
+        });
+
+        async function init() {
+            const params = new URLSearchParams(window.location.search);
+            const lcId = params.get('id');
+            
+            if (!lcId) {
+                document.getElementById('print-container').innerHTML = '<h2 style="color:red; text-align:center; width:100%; margin-top:40vh;">Error: No Certificate ID provided</h2>';
+                return;
+            }
+
+            try {
+                // Fetch LC Data with explicit required fields
+                const { data: lcData, error: lcError } = await supabaseClient
+                    .from('leaving_certificates')
+                    .select('id, serial_no, date_of_leaving, progress, conduct, reason_for_leaving, remarks, student_enrolments(class_id, classes(class_name), student_admissions(mother_name, previous_institute, created_at, profiles:profiles!student_admissions_profile_id_fkey(register_no, full_name, mother_name, religion, caste, sub_caste, nationality, place_of_birth, dob)))')
+                    .eq('id', lcId)
+                    .single();
+                
+                if (lcError) throw lcError;
+
+                const admission = lcData.student_enrolments.student_admissions;
+                const profile = admission.profiles;
+                const className = lcData.student_enrolments.classes?.class_name || '';
+
+                renderCertificate(lcData, admission, profile, className);
+                
+                // Trigger print dialog automatically
+                setTimeout(() => {
+                    window.print();
+                }, 1000);
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById('print-container').innerHTML = `<h2 style="color:red; text-align:center; width:100%; margin-top:40vh;">Error fetching data: ${err.message}</h2>`;
+            }
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const d = new Date(dateStr);
+            return `${String(d.getDate()).padStart(2, '0')}-${String(d.getMonth() + 1).padStart(2, '0')}-${d.getFullYear()}`;
+        }
+
+        function numberToWords(dateStr) {
+            if (!dateStr) return '';
+            const d = new Date(dateStr);
+            const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+            return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+        }
+
+        function generateBoxes(dateStr) {
+            if (!dateStr) {
+                return Array(8).fill('<div class="box"></div>').join('');
+            }
+            const d = new Date(dateStr);
+            const dd = String(d.getDate()).padStart(2, '0');
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const yyyy = String(d.getFullYear());
+            
+            let html = '';
+            dd.split('').forEach(char => html += `<div class="box">${char}</div>`);
+            html += '<div class="box-spacer"></div>';
+            mm.split('').forEach(char => html += `<div class="box">${char}</div>`);
+            html += '<div class="box-spacer"></div>';
+            yyyy.split('').forEach(char => html += `<div class="box">${char}</div>`);
+            
+            return html;
+        }
+
+        function renderCertificate(lc, admission, profile, className) {
+            const dobParts = generateBoxes(profile.dob);
+            const dobWords = numberToWords(profile.dob);
+            const firstAdmissionDate = formatDate(admission.created_at);
+            const leavingDate = formatDate(lc.date_of_leaving);
+            const todayDate = formatDate(new Date());
+            
+            const html = `
+            <div class="certificate-border">
+                <div class="header">
+                    <h3>OneCollege Group of Institutes</h3>
+                    <p>Near PVR, Kalamb Road, P-74, MIDC, LATUR-413531</p>
+                    <div class="cert-title">LEAVING CERTIFICATE</div>
+                </div>
+                
+                <div class="top-info">
+                    <div>Serial No: <span style="color:#b91c1c;">${lc.serial_no || '______'}</span></div>
+                    <div>General Reg. No: <span style="color:#b91c1c;">${profile.register_no || '______'}</span></div>
+                </div>
+                
+                <div class="warning">
+                    (No change in any entry in this certificate shall be made except by the authority issuing it, and any infringement of this requirement is liable to involve the imposition of a penalty such as that of rustication.)
+                </div>
+                
+                <div class="fields-container">
+                    <div class="field-row">
+                        <div class="field-label">1) Name of the Candidate:</div>
+                        <div class="field-value">${profile.full_name || ''}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-label">2) Mother's Name:</div>
+                        <div class="field-value">${profile.mother_name || admission.mother_name || ''}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-label">3) Religion:</div>
+                        <div class="field-value">${profile.religion || ''}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-label" style="padding-left: 20px;">Caste & Sub-Caste:</div>
+                        <div class="field-value">${[profile.caste, profile.sub_caste].filter(Boolean).join(' - ') || ''}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-label">4) Nationality:</div>
+                        <div class="field-value">${profile.nationality || ''}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-label">5) Place of Birth:</div>
+                        <div class="field-value">${profile.place_of_birth || ''}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-label">6) Date of Birth (in figures):</div>
+                        <div class="boxes" style="margin-left: 10px;">${dobParts}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-label" style="padding-left: 20px;">Date of Birth (in words):</div>
+                        <div class="field-value">${dobWords}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-label">7) Institute last attended:</div>
+                        <div class="field-value">${admission.previous_institute || ''}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-label">8) Date of First Admission:</div>
+                        <div class="field-value">${firstAdmissionDate}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-label">9) Progress:</div>
+                        <div class="field-value">${lc.progress || ''}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-label">10) Conduct:</div>
+                        <div class="field-value">${lc.conduct || ''}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-label">11) Date of leaving institute:</div>
+                        <div class="field-value">${leavingDate}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-label">12) Course and year:</div>
+                        <div class="field-value">${className}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-label">13) Reason for leaving:</div>
+                        <div class="field-value">${lc.reason_for_leaving || ''}</div>
+                    </div>
+                    <div class="field-row">
+                        <div class="field-label">14) Remarks:</div>
+                        <div class="field-value">${lc.remarks || ''}</div>
+                    </div>
+                </div>
+
+                <div class="footer-section">
+                    <div class="certification-text">
+                        Certified that the above information is in accordance with the Institute's Register.
+                    </div>
+                    
+                    <div class="field-row" style="margin-bottom: 5px; max-width: 200px;">
+                        <div class="field-label" style="min-width: 50px;">Date:</div>
+                        <div class="field-value" style="border-bottom: none;">${todayDate}</div>
+                    </div>
+                    <div class="field-row" style="max-width: 200px;">
+                        <div class="field-label" style="min-width: 50px;">Place:</div>
+                        <div class="field-value" style="border-bottom: none;">LATUR</div>
+                    </div>
+                    
+                    <div class="signatures">
+                        <div class="sig-block">Prepared by</div>
+                        <div class="sig-block">Registrar</div>
+                        <div class="sig-block">Principal</div>
+                    </div>
+                </div>
+            </div>
+            `;
+            
+            document.getElementById('print-container').innerHTML = html;
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>

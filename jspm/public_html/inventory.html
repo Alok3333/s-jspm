@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventory & Requisitions | OneCollege 360 ERP</title>
+    <link rel="icon" href="data:,">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            /* Premium Light Theme Colors */
+            --primary: #4F46E5;
+            --primary-hover: #4338CA;
+            --bg-color: #F8FAFC; /* Slate 50 */
+            --surface: #FFFFFF;
+            --surface-hover: #F1F5F9;
+            --text-main: #0F172A; /* Slate 900 */
+            --text-muted: #475569; /* Slate 600 */
+            --border: #E2E8F0; /* Slate 200 */
+            --success: #10B981;
+            --warning: #F59E0B;
+            --danger: #EF4444;
+            --radius: 12px;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); min-height: 100vh; display: flex; overflow-x: hidden; }
+
+        /* Login Overlay */
+        .login-overlay {
+            position: fixed; inset: 0; background: var(--bg-color);
+            display: flex; align-items: center; justify-content: center; z-index: 9999;
+        }
+        .login-card {
+            background: var(--surface); padding: 3rem 2.5rem; border-radius: var(--radius);
+            box-shadow: var(--shadow-lg); width: 100%; max-width: 420px; border: 1px solid var(--border);
+        }
+        .login-header { text-align: center; margin-bottom: 2rem; }
+        .login-header i { font-size: 3rem; color: var(--primary); margin-bottom: 1rem; }
+        .login-header h2 { font-family: 'Outfit', sans-serif; font-size: 1.75rem; color: var(--text-main); }
+        .error-msg { color: var(--danger); background: rgba(239, 68, 68, 0.1); padding: 0.75rem; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.875rem; display: none; border: 1px solid rgba(239, 68, 68, 0.2); }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px; background: var(--surface); border-right: 1px solid var(--border);
+            padding: 2rem 1.5rem; display: flex; flex-direction: column; gap: 2rem;
+            box-shadow: var(--shadow-sm); z-index: 10;
+        }
+        .brand {
+            font-family: 'Outfit', sans-serif; font-size: 1.5rem; font-weight: 700;
+            display: flex; align-items: center; gap: 0.75rem; color: var(--primary);
+        }
+        .nav-links { display: flex; flex-direction: column; gap: 0.5rem; flex: 1; }
+        .nav-item {
+            padding: 0.875rem 1rem; border-radius: var(--radius); color: var(--text-muted);
+            text-decoration: none; display: flex; align-items: center; gap: 1rem;
+            transition: all 0.2s ease; font-weight: 500; cursor: pointer; border: none; background: transparent; width: 100%; text-align: left;
+        }
+        .nav-item:hover, .nav-item.active { background: rgba(79, 70, 229, 0.08); color: var(--primary); }
+
+        /* Main Content */
+        .main-content { flex: 1; padding: 2rem 3rem; overflow-y: auto; display: none; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5rem; }
+        .header h1 { font-family: 'Outfit', sans-serif; font-size: 2rem; font-weight: 700; color: var(--text-main); }
+
+        /* Stats Cards */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 3rem; }
+        .stat-card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+            padding: 1.5rem; display: flex; align-items: center; gap: 1.25rem;
+            box-shadow: var(--shadow-sm); transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .stat-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+        .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+        .stat-info h3 { font-size: 0.875rem; color: var(--text-muted); margin-bottom: 0.25rem; font-weight: 500; }
+        .stat-info p { font-size: 1.5rem; font-weight: 700; font-family: 'Outfit', sans-serif; color: var(--text-main); }
+
+        /* Panel & Table */
+        .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow-sm); }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+        .panel-header h2 { font-family: 'Outfit', sans-serif; font-size: 1.25rem; color: var(--text-main); }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--border); }
+        th { color: var(--text-muted); font-weight: 600; font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        td { font-size: 0.95rem; color: var(--text-main); }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background-color: var(--surface-hover); }
+
+        /* Buttons & Badges */
+        .btn { padding: 0.75rem 1.25rem; border-radius: 8px; border: none; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.5rem; transition: all 0.2s ease; font-family: 'Inter', sans-serif; }
+        .btn-primary { background: var(--primary); color: white; box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.3); }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 6px 8px -1px rgba(79, 70, 229, 0.4); }
+        
+        .badge { padding: 0.35rem 0.75rem; border-radius: 99px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.025em; display: inline-block; }
+        .badge.pending { background: rgba(245, 158, 11, 0.1); color: #B45309; border: 1px solid rgba(245, 158, 11, 0.2); }
+        .badge.approved { background: rgba(16, 185, 129, 0.1); color: #047857; border: 1px solid rgba(16, 185, 129, 0.2); }
+        .badge.rejected { background: rgba(239, 68, 68, 0.1); color: #B91C1C; border: 1px solid rgba(239, 68, 68, 0.2); }
+
+        /* Form */
+        .form-group { margin-bottom: 1.5rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; color: var(--text-main); font-size: 0.875rem; font-weight: 500; }
+        .form-group input, .form-group select {
+            width: 100%; padding: 0.75rem 1rem; background: var(--surface); border: 1px solid var(--border);
+            border-radius: 8px; color: var(--text-main); font-family: inherit; font-size: 0.95rem; transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+
+        /* Modal */
+        .modal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px); align-items: center; justify-content: center; z-index: 1000; }
+        .modal.active { display: flex; }
+        .modal-content { background: var(--surface); padding: 2rem; border-radius: var(--radius); width: 100%; max-width: 500px; border: 1px solid var(--border); box-shadow: var(--shadow-lg); }
+
+        /* Pagination */
+        .pagination { display: flex; gap: 0.5rem; justify-content: center; margin-top: 1.5rem; align-items: center; }
+        .page-btn { padding: 0.5rem 0.75rem; border: 1px solid var(--border); background: var(--surface); color: var(--text-main); border-radius: 6px; cursor: pointer; transition: all 0.2s ease; }
+        .page-btn:hover { background: var(--surface-hover); }
+        .page-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Loading */
+        .loader { border: 3px solid var(--border); border-top: 3px solid var(--primary); border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; display: inline-block; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <!-- Login Overlay -->
+    <div id="login-overlay" class="login-overlay">
+        <div class="login-card">
+            <div class="login-header">
+                <i class="fa-solid fa-boxes-stacked"></i>
+                <h2>Inventory Login</h2>
+                <p style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.5rem;">Sign in to access requisitions</p>
+            </div>
+            <div id="login-error" class="error-msg"></div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="login-email" required placeholder="admin@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="login-password" required placeholder="••••••••">
+                </div>
+                <button type="submit" id="login-btn" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                    Sign In <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App -->
+    <aside class="sidebar">
+        <div class="brand">
+            <i class="fa-solid fa-boxes-stacked"></i> EduInventory
+        </div>
+        <nav class="nav-links">
+            <button class="nav-item active" id="nav-logs" onclick="showSection('logs')"><i class="fa-solid fa-chart-line"></i> Dashboard</button>
+            <button class="nav-item" id="nav-items" onclick="showSection('items')"><i class="fa-solid fa-boxes-packing"></i> Master Items</button>
+            <a href="admin.html" class="nav-item" style="margin-top: auto;"><i class="fa-solid fa-arrow-left"></i> Admin Panel</a>
+            <button class="nav-item" id="logout-btn" style="color: var(--danger);"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+        </nav>
+    </aside>
+
+    <main class="main-content" id="main-content">
+        <div class="header">
+            <div>
+                <h1>Inventory & Expenses</h1>
+                <p style="color: var(--text-muted); margin-top: 0.25rem;">Manage institute purchases, stock, and approvals.</p>
+            </div>
+            <div style="display: flex; gap: 1rem;">
+                <button class="btn btn-primary" onclick="openNewRequestModal()">
+                    <i class="fa-solid fa-plus"></i> Log Expense
+                </button>
+            </div>
+        </div>
+
+        <div id="section-logs" class="section active">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: rgba(79, 70, 229, 0.1); color: var(--primary);">
+                        <i class="fa-solid fa-money-bill-wave"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>Total Tracked Expenses</h3>
+                        <p id="stat-expenses">₹0</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: rgba(16, 185, 129, 0.1); color: var(--success);">
+                        <i class="fa-solid fa-box-archive"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>Total Records Logged</h3>
+                        <p id="stat-completed">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel" id="recent-logs">
+                <div class="panel-header" style="flex-wrap: wrap; gap: 1rem;">
+                    <h2>Recent Inventory Logs</h2>
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <div style="position: relative;">
+                            <i class="fa-solid fa-search" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+                            <input type="text" id="search-log" placeholder="Search logs..." onkeyup="handleSearch()" style="padding: 0.5rem 1rem 0.5rem 2.5rem; border-radius: 8px; border: 1px solid var(--border); width: 250px;">
+                        </div>
+                        <button class="btn" style="background: var(--surface-hover); color: var(--text-main);" onclick="loadRequisitions()"><i class="fa-solid fa-rotate-right"></i></button>
+                    </div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Logged By</th>
+                                <th>Total Cost</th>
+                                <th>Date</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="requisitions-table-body">
+                            <tr><td colspan="5" style="text-align: center; padding: 2rem;"><div class="loader"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="pagination-controls" class="pagination"></div>
+            </div>
+        </div>
+
+        <div id="section-items" class="section" style="display: none;">
+            <div class="panel">
+                <div class="panel-header" style="flex-wrap: wrap; gap: 1rem;">
+                    <h2>Master Inventory Items</h2>
+                    <div style="display: flex; gap: 0.5rem; align-items: center;">
+                        <div style="position: relative;">
+                            <i class="fa-solid fa-search" style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+                            <input type="text" id="search-item" placeholder="Search items..." onkeyup="handleSearchItems()" style="padding: 0.5rem 1rem 0.5rem 2.5rem; border-radius: 8px; border: 1px solid var(--border); width: 250px;">
+                        </div>
+                        <button class="btn btn-primary" onclick="openAddItemModal()"><i class="fa-solid fa-plus"></i> Add Master Item</button>
+                    </div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Item Name</th>
+                                <th>Description</th>
+                                <th>Default Unit Price</th>
+                                <th style="text-align: right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="items-table-body">
+                            <tr><td colspan="4" style="text-align: center; padding: 2rem;"><div class="loader"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="items-pagination-controls" class="pagination"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal -->
+    <div id="requisition-modal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2 style="font-family: 'Outfit', sans-serif;">Log Expense / Inventory</h2>
+                <i class="fa-solid fa-times" style="cursor: pointer; color: var(--text-muted); font-size: 1.25rem;" onclick="closeModal()"></i>
+            </div>
+            <form id="requisition-form">
+                <div class="form-group">
+                    <label>Log Title</label>
+                    <input type="text" id="req-title" required placeholder="e.g. Purchased new laptops">
+                </div>
+                
+                <h4 style="margin: 1.5rem 0 0.5rem 0; font-family: 'Outfit', sans-serif; color: var(--text-main); border-bottom: 1px solid var(--border); padding-bottom: 0.5rem;">Add Items to Log</h4>
+                <div style="display: flex; gap: 1rem; align-items: flex-end; margin-bottom: 1rem;">
+                    <div class="form-group" style="margin-bottom: 0; flex: 1;">
+                        <label>Select Master Item</label>
+                        <select id="req-item">
+                            <option value="">-- Select Item --</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0; width: 100px;">
+                        <label>Quantity</label>
+                        <input type="number" id="req-quantity" value="1" min="1">
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="handleDraftAddItem()" style="padding: 0.75rem 1rem;">
+                        <i class="fa-solid fa-plus"></i> Add
+                    </button>
+                </div>
+                
+                <ul id="draft-items-list" style="list-style: none; margin-bottom: 1.5rem; background: var(--bg-color); border-radius: 8px; padding: 1rem; display: none;"></ul>
+                
+                <div id="req-error" class="error-msg"></div>
+                <button type="submit" id="submit-req-btn" class="btn btn-primary" style="width: 100%;">Save Expense Log</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Hidden PDF Template -->
+    <div id="pdf-template" style="display: none; padding: 40px; font-family: 'Inter', sans-serif; color: #0F172A; background: white;">
+        <div style="display: flex; align-items: center; border-bottom: 3px solid #4F46E5; padding-bottom: 20px; margin-bottom: 30px;">
+            <div style="background: #4F46E5; color: white; border-radius: 50%; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: bold; margin-right: 20px;">
+                <i class="fa-solid fa-building-columns"></i>
+            </div>
+            <div style="flex: 1;">
+                <h1 style="font-family: 'Outfit', sans-serif; color: #1E293B; margin: 0; font-size: 1.8rem;" id="pdf-institute">Institute Name</h1>
+                <p style="color: #64748B; margin: 5px 0 0 0; font-size: 0.95rem;">Official Purchase Record</p>
+            </div>
+            <div style="text-align: right;">
+                <p style="color: #64748B; margin: 0 0 5px 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em;" id="pdf-creator">Logged By</p>
+            </div>
+        </div>
+        
+        <div style="background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 20px; margin-bottom: 30px; display: flex; justify-content: space-between;">
+            <div>
+                <p style="color: #64748B; margin: 0 0 5px 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em;">Log Title</p>
+                <h3 style="margin: 0; color: #0F172A; font-size: 1.2rem;" id="pdf-title">Log Title</h3>
+            </div>
+            <div style="text-align: right;">
+                <p style="color: #64748B; margin: 0 0 5px 0; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.05em;">Date Issued</p>
+                <h3 style="margin: 0; color: #0F172A; font-size: 1.2rem;" id="pdf-date">Date</h3>
+            </div>
+        </div>
+
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 30px; border: 1px solid #E2E8F0;">
+            <thead>
+                <tr style="background: #1E293B; color: white;">
+                    <th style="padding: 12px 16px; text-align: left;">Item Description</th>
+                    <th style="padding: 12px 16px; text-align: right;">Unit Price</th>
+                    <th style="padding: 12px 16px; text-align: right;">Qty</th>
+                    <th style="padding: 12px 16px; text-align: right;">Total Price</th>
+                </tr>
+            </thead>
+            <tbody id="pdf-items-body">
+            </tbody>
+            <tfoot>
+                <tr style="background: #F1F5F9;">
+                    <td colspan="3" style="padding: 16px; text-align: right; font-weight: 700; color: #0F172A; font-size: 1.1rem;">Grand Total:</td>
+                    <td style="padding: 16px; text-align: right; font-weight: 700; color: #4F46E5; font-size: 1.1rem;" id="pdf-total">₹0</td>
+                </tr>
+            </tfoot>
+        </table>
+        
+        <div style="margin-top: 60px; display: flex; justify-content: space-between; align-items: flex-end;">
+            <div style="text-align: center; width: 200px;">
+                <div style="border-bottom: 1px solid #94A3B8; margin-bottom: 10px;"></div>
+                <p style="color: #64748B; margin: 0; font-size: 0.85rem;">Authorized Signature</p>
+            </div>
+            <div style="text-align: right; color: #94A3B8; font-size: 0.8rem;">
+                <p style="margin: 0;">Generated automatically by</p>
+                <p style="margin: 0; font-weight: 600;">EduInventory System</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Item Modal -->
+    <div id="add-item-modal" class="modal">
+        <div class="modal-content">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h2 style="font-family: 'Outfit', sans-serif;">Add Master Item</h2>
+                <i class="fa-solid fa-times" style="cursor: pointer; color: var(--text-muted); font-size: 1.25rem;" onclick="closeAddItemModal()"></i>
+            </div>
+            <form id="add-item-form">
+                <div class="form-group">
+                    <label>Item Name</label>
+                    <input type="text" id="add-item-name" required placeholder="e.g. Microscope">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <input type="text" id="add-item-desc" placeholder="Optional description">
+                </div>
+                <div class="form-group">
+                    <label>Estimated Unit Price (₹) <span style="color: var(--text-muted); font-size: 0.75rem;">(Optional)</span></label>
+                    <input type="number" id="add-item-price" placeholder="Leave blank if unknown" min="0" step="0.01">
+                </div>
+                <div id="add-item-error" class="error-msg"></div>
+                <button type="submit" id="submit-add-item-btn" class="btn btn-primary" style="width: 100%;">Save Item</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        (function() {
+        const SUPABASE_URL = 'https://nlaubmgnlzzrieybrkak.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sYXVibWdubHp6cmlleWJya2FrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxMjg4NjQsImV4cCI6MjA5OTcwNDg2NH0.rPHyUX403TnEvnJ0BiFd2cC97yMnnlr9GAgcdUbsRCE';
+        
+        try {
+            if (!localStorage.getItem('onecollege_auth_token') && localStorage.getItem('jspmapp_auth_token')) {
+                localStorage.setItem('onecollege_auth_token', localStorage.getItem('jspmapp_auth_token'));
+            }
+        } catch(e) {}
+        let supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            auth: { storageKey: 'onecollege_auth_token', autoRefreshToken: true, persistSession: true }
+        });
+
+        let currentUser = null;
+        let currentProfile = null;
+        let inventoryItemsCache = [];
+        let draftItems = [];
+        let allRequisitionsCache = [];
+        let filteredRequisitions = [];
+        let filteredItems = [];
+        let editModeId = null;
+        let editMasterItemId = null;
+        let currentPage = 1;
+        let currentItemsPage = 1;
+        const itemsPerPage = 10;
+        let currentInstitute = null;
+
+        function showSection(sectionId) {
+            document.getElementById('section-logs').style.display = sectionId === 'logs' ? 'block' : 'none';
+            document.getElementById('section-items').style.display = sectionId === 'items' ? 'block' : 'none';
+            
+            document.getElementById('nav-logs').classList.toggle('active', sectionId === 'logs');
+            document.getElementById('nav-items').classList.toggle('active', sectionId === 'items');
+            
+            if (sectionId === 'items') {
+                renderItemsTable(1);
+            }
+        }
+
+        // App Initialization
+        document.addEventListener('DOMContentLoaded', () => {
+            supabase.auth.getSession().then(({ data: { session } }) => {
+                handleAuthChange(session);
+            });
+
+            supabase.auth.onAuthStateChange((_event, session) => {
+                handleAuthChange(session);
+            });
+
+            // Bindings
+            document.getElementById('login-form').addEventListener('submit', handleLogin);
+            document.getElementById('logout-btn').addEventListener('click', handleLogout);
+            document.getElementById('requisition-form').addEventListener('submit', handleCreateRequisition);
+            document.getElementById('add-item-form').addEventListener('submit', handleAddItem);
+        });
+
+        async function handleAuthChange(session) {
+            const loginOverlay = document.getElementById('login-overlay');
+            const mainContent = document.getElementById('main-content');
+            
+            if (session) {
+                currentUser = session.user;
+                loginOverlay.style.display = 'none';
+                mainContent.style.display = 'block';
+                
+                // Fetch profile to get profile.id
+                const { data: profile } = await supabase.from('profiles').select('id').eq('auth_user_id', currentUser.id).single();
+                currentProfile = profile;
+                
+                if (profile) {
+                    // Fetch institute_id from staff_admissions
+                    const { data: staffRec } = await supabase.from('staff_admissions').select('institute_id').eq('profile_id', profile.id).is('deleted_at', null).maybeSingle();
+                    if (staffRec && staffRec.institute_id) {
+                        currentProfile.institute_id = staffRec.institute_id;
+                    } else {
+                        // Fallback for SUPERADMIN or users without a specific institute
+                        const { data: inst } = await supabase.from('institutes').select('id').is('deleted_at', null).limit(1).single();
+                        if (inst) currentProfile.institute_id = inst.id;
+                    }
+
+                    if (currentProfile.institute_id) {
+                        const { data: instInfo } = await supabase.from('institutes').select('id, institute_name, address, logo_url').eq('id', currentProfile.institute_id).single();
+                        currentInstitute = instInfo;
+                        loadInventoryItems();
+                        loadRequisitions();
+                    }
+                }
+            } else {
+                currentUser = null;
+                currentProfile = null;
+                loginOverlay.style.display = 'flex';
+                mainContent.style.display = 'none';
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            const errorDiv = document.getElementById('login-error');
+            const btn = document.getElementById('login-btn');
+            
+            btn.innerHTML = '<div class="loader"></div>';
+            errorDiv.style.display = 'none';
+
+            const { error } = await supabase.auth.signInWithPassword({ email, password });
+            
+            if (error) {
+                errorDiv.textContent = error.message;
+                errorDiv.style.display = 'block';
+                btn.innerHTML = 'Sign In <i class="fa-solid fa-arrow-right"></i>';
+            }
+        }
+
+        async function handleLogout() {
+            await supabase.auth.signOut();
+        }
+
+        async function loadInventoryItems() {
+            if(!currentProfile) return;
+            const { data, error } = await supabase
+                .from('inventory_items')
+                .select('id, item_name, estimated_unit_price, institute_id, created_at')
+                .eq('institute_id', currentProfile.institute_id)
+                .order('item_name', { ascending: true });
+            
+            if (data) {
+                inventoryItemsCache = data;
+                filteredItems = data;
+                const select = document.getElementById('req-item');
+                select.innerHTML = '<option value="">-- Select Item --</option>';
+                data.forEach(item => {
+                    select.innerHTML += `<option value="${item.id}" data-price="${item.estimated_unit_price}">${item.item_name} (₹${item.estimated_unit_price})</option>`;
+                });
+
+                if(document.getElementById('section-items').style.display === 'block') {
+                    renderItemsTable(currentItemsPage);
+                }
+            }
+        }
+
+        async function loadRequisitions() {
+            if(!currentProfile) return;
+            const tbody = document.getElementById('requisitions-table-body');
+            tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 2rem;"><div class="loader"></div></td></tr>';
+            
+            const { data, error } = await supabase
+                .from('requisitions')
+                .select('id, title, total_estimated_cost, created_at, requested_by, institute_id, requisition_items(id, item_name, quantity, estimated_unit_price, total_price)')
+                .eq('institute_id', currentProfile.institute_id)
+                .order('created_at', { ascending: false })
+                .limit(100);
+
+            if (error) {
+                tbody.innerHTML = `<tr><td colspan="5" style="color:red;">Error loading data: ${error.message}</td></tr>`;
+                return;
+            }
+            
+            if (data && data.length > 0) {
+                const userIds = [...new Set(data.map(r => r.requested_by).filter(Boolean))];
+                if (userIds.length > 0) {
+                    const { data: profs } = await supabase.from('profiles').select('id, full_name').in('id', userIds);
+                    if (profs) {
+                        const profMap = profs.reduce((acc, p) => ({...acc, [p.id]: p}), {});
+                        data.forEach(r => {
+                            if (r.requested_by && profMap[r.requested_by]) {
+                                r.profiles = profMap[r.requested_by];
+                            }
+                        });
+                    }
+                }
+            }
+
+            processRequisitions(data || []);
+        }
+
+        function processRequisitions(data) {
+            const tbody = document.getElementById('requisitions-table-body');
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-muted);">No records found.</td></tr>';
+                document.getElementById('pagination-controls').innerHTML = '';
+            } else {
+                allRequisitionsCache = data;
+                filteredRequisitions = data;
+                let totalExp = 0;
+                let completedCount = 0;
+
+                data.forEach(req => {
+                    completedCount++;
+                    totalExp += Number(req.total_estimated_cost);
+                });
+
+                document.getElementById('stat-expenses').textContent = `₹${totalExp.toLocaleString()}`;
+                document.getElementById('stat-completed').textContent = completedCount;
+                
+                renderTable(1);
+            }
+        }
+
+        function renderTable(page = 1) {
+            currentPage = page;
+            const tbody = document.getElementById('requisitions-table-body');
+            tbody.innerHTML = '';
+            
+            const startIndex = (page - 1) * itemsPerPage;
+            const endIndex = startIndex + itemsPerPage;
+            const pageData = filteredRequisitions.slice(startIndex, endIndex);
+
+            if (pageData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 2rem; color: var(--text-muted);">No records found matching your search.</td></tr>';
+                document.getElementById('pagination-controls').innerHTML = '';
+                return;
+            }
+
+            pageData.forEach(req => {
+                const date = new Date(req.created_at).toLocaleDateString();
+                const loggedBy = req.profiles && req.profiles.full_name ? req.profiles.full_name : 'Staff';
+                
+                let itemsHtml = req.requisition_items && req.requisition_items.length > 0 ? 
+                    `<ul style="margin-top: 0.5rem; padding-left: 1.5rem; color: var(--text-muted); font-size: 0.85rem;">` + 
+                    req.requisition_items.map(i => `<li>${i.item_name} (Qty: ${i.quantity}) - ₹${Number(i.total_price).toLocaleString()}</li>`).join('') + 
+                    `</ul>` : '';
+                
+                tbody.innerHTML += `
+                    <tr>
+                        <td>
+                            <strong>${req.title}</strong>
+                            ${itemsHtml}
+                        </td>
+                        <td style="vertical-align: top; padding-top: 1rem;">${loggedBy}</td>
+                        <td style="vertical-align: top; padding-top: 1rem;"><strong>₹${Number(req.total_estimated_cost).toLocaleString()}</strong></td>
+                        <td style="vertical-align: top; padding-top: 1rem;">${date}</td>
+                        <td style="vertical-align: top; padding-top: 1rem; text-align: right;">
+                            <button class="btn" style="padding: 0.5rem; color: var(--primary); background: rgba(79, 70, 229, 0.1);" onclick="handleGeneratePDF('${req.id}')" title="Download PDF"><i class="fa-solid fa-file-pdf"></i></button>
+                            <button class="btn" style="padding: 0.5rem; color: var(--text-main); background: var(--surface-hover); margin-left: 0.5rem;" onclick="openEditModal('${req.id}')" title="Edit Log"><i class="fa-solid fa-pen"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            renderPagination();
+        }
+
+        function renderPagination() {
+            const container = document.getElementById('pagination-controls');
+            container.innerHTML = '';
+            const totalPages = Math.ceil(filteredRequisitions.length / itemsPerPage);
+            if (totalPages <= 1) return;
+
+            const prevBtn = document.createElement('button');
+            prevBtn.className = 'page-btn';
+            prevBtn.innerHTML = '<i class="fa-solid fa-chevron-left"></i>';
+            prevBtn.disabled = currentPage === 1;
+            prevBtn.onclick = () => renderTable(currentPage - 1);
+            container.appendChild(prevBtn);
+
+            // For simplicity, showing all page buttons. In a massive app, you'd add ellipses.
+            for(let i=1; i<=totalPages; i++) {
+                const btn = document.createElement('button');
+                btn.className = `page-btn ${currentPage === i ? 'active' : ''}`;
+                btn.textContent = i;
+                btn.onclick = () => renderTable(i);
+                container.appendChild(btn);
+            }
+
+            const nextBtn = document.createElement('button');
+            nextBtn.className = 'page-btn';
+            nextBtn.innerHTML = '<i class="fa-solid fa-chevron-right"></i>';
+            nextBtn.disabled = currentPage === totalPages;
+            nextBtn.onclick = () => renderTable(currentPage + 1);
+            container.appendChild(nextBtn);
+        }
+
+        function handleSearch() {
+            const q = document.getElementById('search-log').value.toLowerCase();
+            if (!q) {
+                filteredRequisitions = allRequisitionsCache;
+            } else {
+                filteredRequisitions = allRequisitionsCache.filter(req => {
+                    const titleMatch = req.title.toLowerCase().includes(q);
+                    const nameMatch = req.profiles && req.profiles.full_name ? req.profiles.full_name.toLowerCase().includes(q) : false;
+                    return titleMatch || nameMatch;
+                });
+            }
+            renderTable(1);
+        }
+
+        function renderItemsTable(page = 1) {
+            currentItemsPage = page;
+            const tbody = document.getElementById('items-table-body');
+            tbody.innerHTML = '';
+            
+            const startIndex = (page - 1) * itemsPerPage;
+            const endIndex = startIndex + itemsPerPage;
+            const pageData = filteredItems.slice(startIndex, endIndex);
+
+            if (pageData.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 2rem; color: var(--text-muted);">No master items found.</td></tr>';
+                document.getElementById('items-pagination-controls').innerHTML = '';
+                return;
+            }
+
+            pageData.forEach(item => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td><strong>${item.item_name}</strong></td>
+                        <td>${item.description || '-'}</td>
+                        <td>₹${Number(item.estimated_unit_price).toLocaleString()}</td>
+                        <td style="text-align: right;">
+                            <button class="btn" style="padding: 0.5rem; color: var(--text-main); background: var(--surface-hover);" onclick="openEditItemModal('${item.id}')" title="Edit Item"><i class="fa-solid fa-pen"></i></button>
+                        </td>
+                    </tr>
+                `;
+            });
+            
+            renderItemsPagination();
+        }
+
+        function renderItemsPagination() {
+            const container = document.getElementById('items-pagination-controls');
+            container.innerHTML = '';
+            const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
+            if (totalPages <= 1) return;
+
+            const prevBtn = document.createElement('button');
+            prevBtn.className = 'page-btn';
+            prevBtn.innerHTML = '<i class="fa-solid fa-chevron-left"></i>';
+            prevBtn.disabled = currentItemsPage === 1;
+            prevBtn.onclick = () => renderItemsTable(currentItemsPage - 1);
+            container.appendChild(prevBtn);
+
+            for(let i=1; i<=totalPages; i++) {
+                const btn = document.createElement('button');
+                btn.className = `page-btn ${currentItemsPage === i ? 'active' : ''}`;
+                btn.textContent = i;
+                btn.onclick = () => renderItemsTable(i);
+                container.appendChild(btn);
+            }
+
+            const nextBtn = document.createElement('button');
+            nextBtn.className = 'page-btn';
+            nextBtn.innerHTML = '<i class="fa-solid fa-chevron-right"></i>';
+            nextBtn.disabled = currentItemsPage === totalPages;
+            nextBtn.onclick = () => renderItemsTable(currentItemsPage + 1);
+            container.appendChild(nextBtn);
+        }
+
+        function handleSearchItems() {
+            const q = document.getElementById('search-item').value.toLowerCase();
+            if (!q) {
+                filteredItems = inventoryItemsCache;
+            } else {
+                filteredItems = inventoryItemsCache.filter(item => 
+                    item.item_name.toLowerCase().includes(q) || 
+                    (item.description && item.description.toLowerCase().includes(q))
+                );
+            }
+            renderItemsTable(1);
+        }
+
+        function renderDraftItems() {
+            const list = document.getElementById('draft-items-list');
+            if (draftItems.length === 0) {
+                list.style.display = 'none';
+                list.innerHTML = '';
+                return;
+            }
+            
+            list.style.display = 'block';
+            list.innerHTML = '';
+            let total = 0;
+            
+            draftItems.forEach((item, index) => {
+                total += item.totalPrice;
+                list.innerHTML += `
+                    <li style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px dashed var(--border);">
+                        <span>${index + 1}) ${item.itemName} <span style="color:var(--text-muted)">x${item.quantity}</span></span>
+                        <span>₹${item.totalPrice.toLocaleString()} <i class="fa-solid fa-trash" style="color: var(--danger); cursor: pointer; margin-left: 0.5rem;" onclick="handleRemoveDraftItem(${index})"></i></span>
+                    </li>
+                `;
+            });
+            
+            list.innerHTML += `
+                <li style="display: flex; justify-content: space-between; padding-top: 0.75rem; margin-top: 0.5rem; border-top: 1px solid var(--border); font-weight: 700;">
+                    <span>Total Estimated Cost:</span>
+                    <span>₹${total.toLocaleString()}</span>
+                </li>
+            `;
+        }
+
+        window.handleDraftAddItem = function() {
+            const itemId = document.getElementById('req-item').value;
+            const quantity = parseInt(document.getElementById('req-quantity').value);
+            const errorDiv = document.getElementById('req-error');
+            
+            if (!itemId) {
+                errorDiv.textContent = "Please select an item to add.";
+                errorDiv.style.display = 'block';
+                return;
+            }
+            errorDiv.style.display = 'none';
+
+            const itemDef = inventoryItemsCache.find(i => i.id === itemId);
+            draftItems.push({
+                inventory_item_id: itemDef.id,
+                itemName: itemDef.item_name,
+                quantity: quantity,
+                unitPrice: itemDef.estimated_unit_price,
+                totalPrice: itemDef.estimated_unit_price * quantity
+            });
+            
+            document.getElementById('req-item').value = '';
+            document.getElementById('req-quantity').value = 1;
+            renderDraftItems();
+        }
+
+        window.handleRemoveDraftItem = function(index) {
+            draftItems.splice(index, 1);
+            renderDraftItems();
+        }
+
+        function openNewRequestModal() {
+            editModeId = null;
+            document.getElementById('requisition-form').reset();
+            document.getElementById('req-error').style.display = 'none';
+            document.getElementById('submit-req-btn').innerHTML = 'Save Expense Log';
+            draftItems = [];
+            renderDraftItems();
+            document.getElementById('requisition-modal').classList.add('active');
+        }
+
+        function openEditModal(reqId) {
+            editModeId = reqId;
+            const req = allRequisitionsCache.find(r => r.id === reqId);
+            if(!req) return;
+            
+            document.getElementById('req-error').style.display = 'none';
+            document.getElementById('req-title').value = req.title;
+            document.getElementById('submit-req-btn').innerHTML = 'Update Expense Log';
+            
+            draftItems = (req.requisition_items || []).map(item => ({
+                inventory_item_id: item.inventory_item_id,
+                itemName: item.item_name,
+                quantity: item.quantity,
+                unitPrice: item.estimated_unit_price,
+                totalPrice: item.total_price
+            }));
+            
+            renderDraftItems();
+            document.getElementById('requisition-modal').classList.add('active');
+        }
+
+        function handleGeneratePDF(reqId) {
+            const req = allRequisitionsCache.find(r => r.id === reqId);
+            if(!req) return;
+            
+            // Populate PDF Template
+            document.getElementById('pdf-institute').textContent = currentInstitute ? currentInstitute.institute_name : "Institute Name";
+            document.getElementById('pdf-title').textContent = req.title;
+            document.getElementById('pdf-date').textContent = new Date(req.created_at).toLocaleDateString();
+            document.getElementById('pdf-creator').textContent = req.profiles && req.profiles.full_name ? `Logged By: ${req.profiles.full_name}` : '';
+            
+            const tbody = document.getElementById('pdf-items-body');
+            tbody.innerHTML = '';
+            (req.requisition_items || []).forEach((item, index) => {
+                const bg = index % 2 === 0 ? '#ffffff' : '#F8FAFC';
+                tbody.innerHTML += `
+                    <tr style="background: ${bg}; border-bottom: 1px solid #E2E8F0;">
+                        <td style="padding: 12px 16px;">${item.item_name}</td>
+                        <td style="padding: 12px 16px; text-align: right;">₹${Number(item.estimated_unit_price).toLocaleString()}</td>
+                        <td style="padding: 12px 16px; text-align: right;">${item.quantity}</td>
+                        <td style="padding: 12px 16px; text-align: right; font-weight: 600;">₹${Number(item.total_price).toLocaleString()}</td>
+                    </tr>
+                `;
+            });
+            document.getElementById('pdf-total').textContent = `₹${Number(req.total_estimated_cost).toLocaleString()}`;
+            
+            // Generate PDF
+            const element = document.getElementById('pdf-template');
+            element.style.display = 'block'; // Unhide temporarily
+            
+            const opt = {
+                margin:       [0.5, 0.5, 0.5, 0.5],
+                filename:     `Expense_Log_${req.id.substring(0,8)}.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2 },
+                jsPDF:        { unit: 'in', format: 'letter', orientation: 'portrait' },
+                pagebreak:    { mode: ['css', 'legacy'] }
+            };
+            
+            html2pdf().set(opt).from(element).save().then(() => {
+                element.style.display = 'none'; // Hide again
+            });
+        }
+
+        function closeModal() {
+            document.getElementById('requisition-modal').classList.remove('active');
+        }
+
+        function openEditItemModal(itemId) {
+            editMasterItemId = itemId;
+            const item = inventoryItemsCache.find(i => i.id === itemId);
+            if(!item) return;
+
+            document.getElementById('add-item-name').value = item.item_name;
+            document.getElementById('add-item-desc').value = item.description || '';
+            document.getElementById('add-item-price').value = item.estimated_unit_price;
+            
+            document.getElementById('add-item-error').style.display = 'none';
+            document.getElementById('submit-add-item-btn').innerHTML = 'Update Item';
+            
+            document.getElementById('add-item-modal').classList.add('active');
+        }
+
+        function openAddItemModal() {
+            editMasterItemId = null;
+            document.getElementById('add-item-form').reset();
+            document.getElementById('add-item-error').style.display = 'none';
+            document.getElementById('submit-add-item-btn').innerHTML = 'Save Item';
+            document.getElementById('add-item-modal').classList.add('active');
+        }
+
+        function closeAddItemModal() {
+            document.getElementById('add-item-modal').classList.remove('active');
+        }
+
+        async function handleAddItem(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submit-add-item-btn');
+            const errorDiv = document.getElementById('add-item-error');
+            errorDiv.style.display = 'none';
+            btn.innerHTML = '<div class="loader"></div>';
+
+            const itemName = document.getElementById('add-item-name').value;
+            const itemDesc = document.getElementById('add-item-desc').value;
+            let itemPrice = parseFloat(document.getElementById('add-item-price').value);
+            if (isNaN(itemPrice)) itemPrice = 0; // Default to 0 if they don't know the price
+
+            if (editMasterItemId) {
+                const { error } = await supabase.from('inventory_items').update({
+                    item_name: itemName,
+                    description: itemDesc,
+                    estimated_unit_price: itemPrice
+                }).eq('id', editMasterItemId);
+
+                if (error) {
+                    errorDiv.textContent = "Failed to update item: " + error.message;
+                    errorDiv.style.display = 'block';
+                    btn.innerHTML = 'Update Item';
+                    return;
+                }
+            } else {
+                const { error } = await supabase.from('inventory_items').insert([{
+                    institute_id: currentProfile.institute_id,
+                    item_name: itemName,
+                    description: itemDesc,
+                    estimated_unit_price: itemPrice,
+                    created_by: currentProfile.id
+                }]);
+
+                if (error) {
+                    errorDiv.textContent = "Failed to add item: " + error.message;
+                    errorDiv.style.display = 'block';
+                    btn.innerHTML = 'Save Item';
+                    return;
+                }
+            }
+
+            closeAddItemModal();
+            btn.innerHTML = editMasterItemId ? 'Update Item' : 'Save Item';
+            loadInventoryItems(); // Refresh the dropdown and table
+        }
+
+        async function handleCreateRequisition(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submit-req-btn');
+            const errorDiv = document.getElementById('req-error');
+            errorDiv.style.display = 'none';
+            btn.innerHTML = '<div class="loader"></div>';
+
+            const title = document.getElementById('req-title').value;
+
+            if (draftItems.length === 0) {
+                errorDiv.textContent = "Please add at least one item to the list.";
+                errorDiv.style.display = 'block';
+                btn.innerHTML = 'Save Expense Log';
+                return;
+            }
+
+            const totalCost = draftItems.reduce((sum, item) => sum + item.totalPrice, 0);
+
+            if (editModeId) {
+                // UPDATE MODE
+                const { error: updateError } = await supabase.from('requisitions').update({
+                    title: title,
+                    total_estimated_cost: totalCost
+                }).eq('id', editModeId);
+
+                if (updateError) {
+                    errorDiv.textContent = "Failed to update log: " + updateError.message;
+                    errorDiv.style.display = 'block';
+                    btn.innerHTML = 'Update Expense Log';
+                    return;
+                }
+
+                // Delete old items and insert new ones
+                await supabase.from('requisition_items').delete().eq('requisition_id', editModeId);
+                
+                const itemsToInsert = draftItems.map(item => ({
+                    requisition_id: editModeId,
+                    inventory_item_id: item.inventory_item_id,
+                    item_name: item.itemName,
+                    quantity: item.quantity,
+                    estimated_unit_price: item.unitPrice,
+                    total_price: item.totalPrice
+                }));
+                await supabase.from('requisition_items').insert(itemsToInsert);
+                
+            } else {
+                // CREATE MODE
+                const { data: reqData, error: reqError } = await supabase.from('requisitions').insert([{
+                    institute_id: currentProfile.institute_id,
+                    requested_by: currentProfile.id,
+                    title: title,
+                    total_estimated_cost: totalCost,
+                    status: 'COMPLETED'
+                }]).select().single();
+
+                if (reqError) {
+                    errorDiv.textContent = "Failed to create log: " + reqError.message;
+                    errorDiv.style.display = 'block';
+                    btn.innerHTML = 'Save Expense Log';
+                    return;
+                }
+
+                const itemsToInsert = draftItems.map(item => ({
+                    requisition_id: reqData.id,
+                    inventory_item_id: item.inventory_item_id,
+                    item_name: item.itemName,
+                    quantity: item.quantity,
+                    estimated_unit_price: item.unitPrice,
+                    total_price: item.totalPrice
+                }));
+                await supabase.from('requisition_items').insert(itemsToInsert);
+            }
+
+            closeModal();
+            btn.innerHTML = editModeId ? 'Update Expense Log' : 'Save Expense Log';
+            loadRequisitions();
+        }
+
+        // Expose functions to global scope for HTML onclick attributes
+        window.openNewRequestModal = openNewRequestModal;
+        window.openEditModal = openEditModal;
+        window.handleGeneratePDF = handleGeneratePDF;
+        window.closeModal = closeModal;
+        window.openAddItemModal = openAddItemModal;
+        window.openEditItemModal = openEditItemModal;
+        window.closeAddItemModal = closeAddItemModal;
+        window.loadRequisitions = loadRequisitions;
+        window.handleSearch = handleSearch;
+        window.handleSearchItems = handleSearchItems;
+        window.showSection = showSection;
+        })();
+    </script>
+    <script src="assets/js/logger.js?v=20261105_v22"></script>
+    <script src="assets/js/saved_accounts.js"></script>
+    <script src="assets/js/admin_switcher.js"></script>
+</body>
+</html>

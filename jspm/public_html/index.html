@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OneCollege | Portal Selection</title>
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --surface-color: rgba(30, 41, 59, 0.7);
+            --surface-border: rgba(255, 255, 255, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            
+            /* Role Colors */
+            --c-admin: #ec4899;
+            --c-principal: #f59e0b;
+            --c-hod: #10b981;
+            --c-teacher: #06b6d4;
+            --c-student: #6366f1;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Animated Background Gradients */
+        .bg-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.5;
+            animation: float 10s infinite ease-in-out alternate;
+            z-index: 0;
+        }
+
+        .orb-1 {
+            width: 400px;
+            height: 400px;
+            background: rgba(99, 102, 241, 0.3); /* Indigo */
+            top: -100px;
+            left: -100px;
+        }
+
+        .orb-2 {
+            width: 500px;
+            height: 500px;
+            background: rgba(236, 72, 153, 0.2); /* Pink */
+            bottom: -150px;
+            right: -100px;
+            animation-delay: -5s;
+        }
+        
+        .orb-3 {
+            width: 300px;
+            height: 300px;
+            background: rgba(16, 185, 129, 0.2); /* Emerald */
+            bottom: 20%;
+            left: 10%;
+            animation-duration: 15s;
+        }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(30px, 50px) scale(1.1); }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            padding: 2rem;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 4rem;
+            animation: fadeDown 0.8s ease-out forwards;
+        }
+
+        .header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #fff 0%, #cbd5e1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 1rem;
+            letter-spacing: -1px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        /* Grid Layout */
+        .role-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        /* Card Styles */
+        .role-card {
+            background: var(--surface-color);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--surface-border);
+            border-radius: 24px;
+            padding: 2.5rem 2rem;
+            text-decoration: none;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+            opacity: 0;
+            transform: translateY(30px);
+            animation: fadeUp 0.6s ease-out forwards;
+        }
+        
+        .role-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        /* Stagger animations */
+        .role-card:nth-child(1) { animation-delay: 0.1s; }
+        .role-card:nth-child(2) { animation-delay: 0.2s; }
+        .role-card:nth-child(3) { animation-delay: 0.3s; }
+        .role-card:nth-child(4) { animation-delay: 0.4s; }
+        .role-card:nth-child(5) { animation-delay: 0.5s; }
+
+        .role-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .role-card:hover::before {
+            opacity: 1;
+        }
+
+        .icon-wrapper {
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            position: relative;
+            z-index: 2;
+            transition: transform 0.3s ease;
+        }
+
+        .role-card:hover .icon-wrapper {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        /* Role specific colors */
+        .card-admin { box-shadow: 0 10px 30px rgba(236, 72, 153, 0.1); }
+        .card-admin .icon-wrapper { background: rgba(236, 72, 153, 0.15); color: var(--c-admin); }
+        .card-admin:hover { box-shadow: 0 15px 40px rgba(236, 72, 153, 0.25); border-color: rgba(236, 72, 153, 0.4); }
+
+        .card-principal { box-shadow: 0 10px 30px rgba(245, 158, 11, 0.1); }
+        .card-principal .icon-wrapper { background: rgba(245, 158, 11, 0.15); color: var(--c-principal); }
+        .card-principal:hover { box-shadow: 0 15px 40px rgba(245, 158, 11, 0.25); border-color: rgba(245, 158, 11, 0.4); }
+
+        .card-hod { box-shadow: 0 10px 30px rgba(16, 185, 129, 0.1); }
+        .card-hod .icon-wrapper { background: rgba(16, 185, 129, 0.15); color: var(--c-hod); }
+        .card-hod:hover { box-shadow: 0 15px 40px rgba(16, 185, 129, 0.25); border-color: rgba(16, 185, 129, 0.4); }
+
+        .card-teacher { box-shadow: 0 10px 30px rgba(6, 182, 212, 0.1); }
+        .card-teacher .icon-wrapper { background: rgba(6, 182, 212, 0.15); color: var(--c-teacher); }
+        .card-teacher:hover { box-shadow: 0 15px 40px rgba(6, 182, 212, 0.25); border-color: rgba(6, 182, 212, 0.4); }
+
+        .card-student { box-shadow: 0 10px 30px rgba(99, 102, 241, 0.1); }
+        .card-student .icon-wrapper { background: rgba(99, 102, 241, 0.15); color: var(--c-student); }
+        .card-student:hover { box-shadow: 0 15px 40px rgba(99, 102, 241, 0.25); border-color: rgba(99, 102, 241, 0.4); }
+
+        .role-card h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            z-index: 2;
+        }
+
+        .role-card p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            line-height: 1.5;
+            z-index: 2;
+        }
+
+        .arrow-icon {
+            margin-top: 1.5rem;
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            opacity: 0;
+            transform: translateX(-10px);
+            transition: all 0.3s ease;
+            z-index: 2;
+        }
+
+        .role-card:hover .arrow-icon {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        @keyframes fadeDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header h1 { font-size: 2.5rem; }
+            .role-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+            .container { padding: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Background Orbs -->
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div class="bg-orb orb-3"></div>
+
+    <div class="container">
+        <header class="header">
+            <h1>OneCollege Portal</h1>
+            <p>Welcome to the unified campus management system. Please select your role to proceed to your dashboard.</p>
+        </header>
+
+        <div class="role-grid">
+            <!-- Super Admin / Admin -->
+            <a href="admin.html" class="role-card card-admin">
+                <div class="icon-wrapper">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <h3>Administration</h3>
+                <p>System configuration, bulk operations, and full control access.</p>
+                <i class="fa-solid fa-arrow-right arrow-icon"></i>
+            </a>
+
+            <!-- Principal / Dean -->
+            <a href="principal.html" class="role-card card-principal">
+                <div class="icon-wrapper">
+                    <i class="fa-solid fa-building-columns"></i>
+                </div>
+                <h3>Principal</h3>
+                <p>Campus overview, approvals, reports, and academic governance.</p>
+                <i class="fa-solid fa-arrow-right arrow-icon"></i>
+            </a>
+
+            <!-- HOD -->
+            <a href="hodwork.html" class="role-card card-hod">
+                <div class="icon-wrapper">
+                    <i class="fa-solid fa-sitemap"></i>
+                </div>
+                <h3>Head of Dept</h3>
+                <p>Manage departmental affairs, faculty assignments, and syllabus.</p>
+                <i class="fa-solid fa-arrow-right arrow-icon"></i>
+            </a>
+
+            <!-- Teacher -->
+            <a href="teacher.html" class="role-card card-teacher">
+                <div class="icon-wrapper">
+                    <i class="fa-solid fa-chalkboard-user"></i>
+                </div>
+                <h3>Faculty</h3>
+                <p>Mark attendance, upload study material, and manage assignments.</p>
+                <i class="fa-solid fa-arrow-right arrow-icon"></i>
+            </a>
+
+            <!-- Student -->
+            <a href="student.html" class="role-card card-student">
+                <div class="icon-wrapper">
+                    <i class="fa-solid fa-user-graduate"></i>
+                </div>
+                <h3>Student</h3>
+                <p>Access notes, view attendance, assignments, and exam results.</p>
+                <i class="fa-solid fa-arrow-right arrow-icon"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Add subtle mouse move effect to background -->
+    <script>
+        document.addEventListener('mousemove', (e) => {
+            const orbs = document.querySelectorAll('.bg-orb');
+            const x = e.clientX / window.innerWidth;
+            const y = e.clientY / window.innerHeight;
+            
+            orbs.forEach((orb, index) => {
+                const speed = (index + 1) * 20;
+                const xOffset = (window.innerWidth / 2 - e.pageX) / speed;
+                const yOffset = (window.innerHeight / 2 - e.pageY) / speed;
+                
+                orb.style.transform = `translate(${xOffset}px, ${yOffset}px)`;
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OneCollege 360 ERP | Data Downloader</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    :root {
+      --bg-body: #ebf0f7;
+      --bg-surface: #ffffff;
+      --primary-color: #4f46e5;
+      --primary-hover: #4338ca;
+      --primary-light: #eef2ff;
+      --success-color: #10b981;
+      --danger-color: #ef4444;
+      --danger-light: #fee2e2;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --radius: 20px;
+      --radius-sm: 12px;
+      --shadow-float: 0 10px 30px -10px rgba(0,0,0,0.08);
+      --sidebar-width: 260px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+      padding: 20px;
+    }
+
+    /* Auth Overlay */
+    .login-overlay {
+      position: fixed; inset: 0; background: var(--bg-body);
+      z-index: 1000; display: flex; align-items: center; justify-content: center;
+      transition: opacity 0.4s ease;
+    }
+    .login-overlay.hidden { opacity: 0; pointer-events: none; }
+    .login-card {
+      background: var(--bg-surface); padding: 3rem 2.5rem;
+      border-radius: var(--radius); box-shadow: var(--shadow-float);
+      width: 100%; max-width: 420px; border: 1px solid var(--border-color);
+    }
+    .login-header { text-align: center; margin-bottom: 2.5rem; }
+    .login-header i { color: var(--primary-color); width: 48px; height: 48px; margin-bottom: 1rem; }
+    .login-header h2 { font-size: 1.75rem; font-family: 'Outfit', sans-serif; font-weight: 700; }
+    
+    .form-group { margin-bottom: 1.25rem; }
+    .form-group label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-main); }
+    .form-group input { width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); outline: none; transition: 0.2s; }
+    .form-group input:focus { border-color: var(--primary-color); box-shadow: 0 0 0 3px var(--primary-light); }
+    
+    .btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.6rem 1.25rem; border-radius: 8px; font-weight: 600; font-size: 0.9rem; cursor: pointer; border: none; transition: all 0.2s; justify-content: center; }
+    .btn-primary { background: var(--primary-color); color: white; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); }
+    .btn:disabled { opacity: 0.7; cursor: not-allowed; }
+
+    .error-msg { color: var(--danger-color); background: var(--danger-light); padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.9rem; font-weight: 600; display: none; margin-bottom: 1rem;}
+
+    /* App Layout */
+    #app-container { 
+      display: flex; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s ease;
+      background: var(--bg-surface); border-radius: var(--radius);
+      box-shadow: var(--shadow-float); border: 1px solid var(--border-color); overflow: hidden;
+    }
+    #app-container.visible { opacity: 1; }
+
+    /* Sidebar */
+    .sidebar {
+      width: var(--sidebar-width); background: #f8fafc; border-right: 1px solid var(--border-color);
+      display: flex; flex-direction: column;
+    }
+    .brand { padding: 1.5rem; font-size: 1.25rem; font-weight: 800; font-family: 'Outfit', sans-serif; display: flex; align-items: center; gap: 0.75rem; color: var(--text-main); }
+    .brand i { color: var(--primary-color); }
+    
+    .nav-list { list-style: none; padding: 1rem; flex: 1; }
+    .nav-item { padding: 0.85rem 1rem; margin-bottom: 0.5rem; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 0.75rem; font-weight: 600; font-size: 0.95rem; color: var(--text-muted); transition: 0.2s; }
+    .nav-item.active { background: var(--primary-light); color: var(--primary-color); }
+    
+    .sidebar-footer { padding: 1.5rem; border-top: 1px solid var(--border-color); display: flex; align-items: center; gap: 0.75rem; }
+    .avatar { width: 36px; height: 36px; border-radius: 10px; background: var(--primary-color); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem; }
+    .user-info { flex: 1; overflow: hidden; }
+    .user-name { font-weight: 600; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-role { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px;}
+
+    /* Main Content */
+    .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: white; }
+    .header { padding: 1.5rem 2rem; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+    .header-title { font-size: 1.5rem; font-weight: 700; font-family: 'Outfit', sans-serif; }
+    
+    .content-area { padding: 2rem; flex: 1; overflow-y: auto; }
+    
+    .card { background: white; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; max-width: 500px;}
+    
+    .lucide-spin { animation: spin 1s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <!-- Login Overlay -->
+  <div id="login-overlay" class="login-overlay">
+    <div class="login-card">
+      <div class="login-header">
+        <i data-lucide="shield-alert"></i>
+        <h2>OneCollege 360 ERP</h2>
+        <p style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.5rem;">Superadmin Data Center</p>
+      </div>
+      <div id="login-error" class="error-msg"></div>
+      <form id="login-form">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="login-email" required placeholder="superadmin@example.com">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-password" required placeholder="••••••••">
+        </div>
+        <button type="submit" id="login-btn" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+          Secure Sign In <i data-lucide="lock" style="width:16px;height:16px;"></i>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- App Layout -->
+  <div id="app-container">
+    <aside class="sidebar">
+      <div class="brand">
+        <i data-lucide="database"></i> OneCollege 360 ERP
+      </div>
+      <ul class="nav-list">
+        <li class="nav-item active" id="nav-hierarchy" onclick="switchTab('hierarchy')">
+          <i data-lucide="list-tree"></i> Batch Hierarchy
+        </li>
+        <li class="nav-item" id="nav-filters" onclick="switchTab('filters')">
+          <i data-lucide="filter"></i> Custom Filters
+        </li>
+      </ul>
+      <div class="sidebar-footer">
+        <div class="avatar" id="sidebar-avatar">SA</div>
+        <div class="user-info">
+          <div class="user-name" id="sidebar-user-name">User</div>
+          <div class="user-role" id="sidebar-user-role">SUPERADMIN</div>
+        </div>
+        <button id="sidebar-logout" style="background:none; border:none; cursor:pointer;" title="Logout">
+          <i data-lucide="log-out" style="width:18px;height:18px;color:var(--text-muted);"></i>
+        </button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="header">
+        <div class="header-title">Data Downloader</div>
+        <div style="display: flex; align-items: center; gap: 1rem;">
+          <div class="admin-switcher-mount"></div>
+          <div class="profile-dropdown-container" id="profile-dropdown-container"></div>
+        </div>
+      </header>
+      
+      <div class="content-area">
+        <div class="card">
+          <div style="display:flex; align-items:center; gap:1rem;">
+            <div style="background: var(--primary-light); padding: 1rem; border-radius: 12px; display:flex;">
+              <i data-lucide="file-spreadsheet" style="color: var(--primary-color); width: 28px; height: 28px;"></i>
+            </div>
+            <div>
+              <h3 style="font-size: 1.1rem; font-weight: 700;">Student Enrolments CSV</h3>
+              <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 4px;">Download the latest dataset of all enrolled students including their contact information.</p>
+            </div>
+          </div>
+          
+          <div id="hierarchy-container" style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem;">
+            <div id="hierarchy-controls" style="display: flex; gap: 1rem; background: var(--bg-body); padding: 1rem; border-radius: 8px; border: 1px solid var(--border-color);">
+              <div style="flex: 1;">
+                <label style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem; display: block;">Institute Filter</label>
+                <select id="hier-institute" class="form-control" onchange="renderHierarchy()" style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid var(--border-color);">
+                  <option value="">All Institutes</option>
+                </select>
+              </div>
+              <div style="flex: 1;">
+                <label style="font-size: 0.85rem; font-weight: 600; margin-bottom: 0.5rem; display: block;">Academic Year Filter</label>
+                <select id="hier-year" class="form-control" style="width: 100%; padding: 0.6rem; border-radius: 6px; border: 1px solid var(--border-color);">
+                  <option value="">All Academic Years</option>
+                </select>
+              </div>
+            </div>
+            <div id="hierarchy-content" style="display: flex; flex-direction: column; gap: 1.5rem;">
+              <div style="padding: 2rem; text-align: center; color: var(--text-muted);">
+                <i data-lucide="loader-2" class="lucide-spin" style="width: 24px; height: 24px; margin-bottom: 8px;"></i>
+                <p>Loading hierarchy...</p>
+              </div>
+            </div>
+          </div>
+          
+          <div id="filters-container" style="display: none; margin-top: 1.5rem;">
+            <div class="filters-area" style="background: var(--bg-body); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border-color); display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Institute</label>
+                <select id="filter-institute" class="form-control" style="width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); outline: none;">
+                  <option value="">All Institutes</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Academic Year</label>
+                <select id="filter-year" class="form-control" style="width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); outline: none;">
+                  <option value="">All Academic Years</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Department</label>
+                <select id="filter-dept" class="form-control" style="width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); outline: none;">
+                  <option value="">All Departments</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Class</label>
+                <select id="filter-class" class="form-control" style="width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); outline: none;">
+                  <option value="">All Classes</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Semester</label>
+                <select id="filter-sem" class="form-control" style="width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); outline: none;">
+                  <option value="">All Semesters</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label>Batch</label>
+                <select id="filter-batch" class="form-control" style="width: 100%; padding: 0.75rem 1rem; border: 1px solid var(--border-color); border-radius: var(--radius-sm); outline: none;">
+                  <option value="">All Batches</option>
+                </select>
+              </div>
+            </div>
+            
+            <hr style="border: 0; border-top: 1px solid var(--border-color); margin: 1rem 0;">
+            <div id="dl-error" class="error-msg"></div>
+            <div style="display: flex; gap: 10px;">
+              <button id="btn-download" class="btn btn-primary" onclick="downloadFilteredData()">
+                <i data-lucide="download" style="width:18px;height:18px;"></i> Generate & Download CSV
+              </button>
+              <button id="btn-download-pdf" class="btn" style="background: white; color: #ef4444; border: 1px solid #ef4444;" onclick="downloadFilteredDataPDF()">
+                <i data-lucide="file-text" style="width:18px;height:18px;"></i> Generate & Download PDF
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function switchTab(tabName) {
+      document.getElementById('nav-hierarchy').classList.remove('active');
+      document.getElementById('nav-filters').classList.remove('active');
+      
+      document.getElementById('hierarchy-container').style.display = 'none';
+      document.getElementById('filters-container').style.display = 'none';
+      
+      document.getElementById(`nav-${tabName}`).classList.add('active');
+      document.getElementById(`${tabName}-container`).style.display = 'flex';
+    }
+
+    (function () {
+    const SUPABASE_URL = 'https://nlaubmgnlzzrieybrkak.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sYXVibWdubHp6cmlleWJya2FrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxMjg4NjQsImV4cCI6MjA5OTcwNDg2NH0.rPHyUX403TnEvnJ0BiFd2cC97yMnnlr9GAgcdUbsRCE';
+    
+    let supabase;
+    const cache = { institutes: [], academicYears: [], departments: [], classes: [], semesters: [], batches: [] };
+
+    document.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      try {
+        if (!localStorage.getItem('onecollege_auth_token') && localStorage.getItem('jspmapp_auth_token')) {
+          localStorage.setItem('onecollege_auth_token', localStorage.getItem('jspmapp_auth_token'));
+        }
+      } catch(e) {}
+      supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        auth: {
+          storageKey: 'onecollege_auth_token',
+          autoRefreshToken: true,
+          persistSession: true,
+        }
+      });
+      initApp();
+    });
+
+    async function initApp() {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        await handleLoggedIn(session);
+      } else {
+        showLogin();
+      }
+
+      document.getElementById('login-form').addEventListener('submit', login);
+      document.getElementById('sidebar-logout').addEventListener('click', logout);
+
+      await loadMasterData();
+    }
+
+    async function loadMasterData() {
+      const [insts, years, depts, cls, sems, bts] = await Promise.all([
+        supabase.from('institutes').select('id,institute_name').is('deleted_at', null),
+        supabase.from('academic_years').select('id,institute_id,year_name').is('deleted_at', null),
+        supabase.from('departments').select('id,institute_id,department_name').is('deleted_at', null),
+        supabase.from('classes').select('id,department_id,class_name').is('deleted_at', null),
+        supabase.from('semesters').select('id,class_id,semester_name').is('deleted_at', null),
+        supabase.from('batches').select('id,semester_id,batch_name').is('deleted_at', null)
+      ]);
+      cache.institutes = insts.data || [];
+      cache.academicYears = years.data || [];
+      cache.departments = depts.data || [];
+      cache.classes = cls.data || [];
+      cache.semesters = sems.data || [];
+      cache.batches = bts.data || [];
+
+      const instSelect = document.getElementById('filter-institute');
+      instSelect.innerHTML = '<option value="">All Institutes</option>' + 
+        cache.institutes.map(i => `<option value="${i.id}">${i.institute_name}</option>`).join('');
+
+      const hierInst = document.getElementById('hier-institute');
+      hierInst.innerHTML = '<option value="">All Institutes</option>' + 
+        cache.institutes.map(i => `<option value="${i.id}">${i.institute_name}</option>`).join('');
+
+      const hierYear = document.getElementById('hier-year');
+      hierYear.innerHTML = '<option value="">All Academic Years</option>' + 
+        cache.academicYears.map(y => `<option value="${y.id}">${y.year_name}</option>`).join('');
+
+      setupCascadingDropdowns();
+      renderHierarchy();
+    }
+
+    function populateDropdown(selectElement, data, valueField, textField, defaultText) {
+      selectElement.innerHTML = `<option value="">${defaultText}</option>` + 
+        data.map(item => `<option value="${item[valueField]}">${item[textField]}</option>`).join('');
+    }
+
+    function setupCascadingDropdowns() {
+      const instSelect = document.getElementById('filter-institute');
+      const yearSelect = document.getElementById('filter-year');
+      const deptSelect = document.getElementById('filter-dept');
+      const classSelect = document.getElementById('filter-class');
+      const semSelect = document.getElementById('filter-sem');
+      const batchSelect = document.getElementById('filter-batch');
+
+      populateDropdown(yearSelect, cache.academicYears, 'id', 'year_name', 'All Academic Years');
+      populateDropdown(deptSelect, cache.departments, 'id', 'department_name', 'All Departments');
+      populateDropdown(classSelect, cache.classes, 'id', 'class_name', 'All Classes');
+      populateDropdown(semSelect, cache.semesters, 'id', 'semester_name', 'All Semesters');
+      
+      batchSelect.innerHTML = '<option value="">All Batches</option>' + 
+        cache.batches.map(b => `<option value="${b.id}">${b.batch_name}</option>`).join('');
+
+      instSelect.addEventListener('change', (e) => {
+        const instId = e.target.value;
+        const years = instId ? cache.academicYears.filter(y => y.institute_id === instId) : cache.academicYears;
+        const depts = instId ? cache.departments.filter(d => d.institute_id === instId) : cache.departments;
+        populateDropdown(yearSelect, years, 'id', 'year_name', 'All Academic Years');
+        populateDropdown(deptSelect, depts, 'id', 'department_name', 'All Departments');
+      });
+
+      deptSelect.addEventListener('change', (e) => {
+        const deptId = e.target.value;
+        const cls = deptId ? cache.classes.filter(c => c.department_id === deptId) : cache.classes;
+        populateDropdown(classSelect, cls, 'id', 'class_name', 'All Classes');
+      });
+
+      classSelect.addEventListener('change', (e) => {
+        const classId = e.target.value;
+        const sems = classId ? cache.semesters.filter(s => s.class_id === classId) : cache.semesters;
+        populateDropdown(semSelect, sems, 'id', 'semester_name', 'All Semesters');
+      });
+
+      semSelect.addEventListener('change', (e) => {
+        const semId = e.target.value;
+        const bts = semId ? cache.batches.filter(b => b.semester_id === semId) : cache.batches;
+        batchSelect.innerHTML = '<option value="">All Batches</option>' + 
+          bts.map(b => `<option value="${b.id}">${b.batch_name}</option>`).join('');
+      });
+    }
+
+    window.renderHierarchy = renderHierarchy;
+
+    function renderHierarchy() {
+      const container = document.getElementById('hierarchy-content');
+      const selectedInst = document.getElementById('hier-institute').value;
+      
+      let deptsToRender = cache.departments;
+      if (selectedInst) {
+        deptsToRender = deptsToRender.filter(d => d.institute_id === selectedInst);
+        
+        // Also filter the academic years dropdown based on the selected institute
+        const hierYear = document.getElementById('hier-year');
+        const years = cache.academicYears.filter(y => y.institute_id === selectedInst);
+        hierYear.innerHTML = '<option value="">All Academic Years</option>' + 
+          years.map(y => `<option value="${y.id}">${y.year_name}</option>`).join('');
+      } else {
+        const hierYear = document.getElementById('hier-year');
+        hierYear.innerHTML = '<option value="">All Academic Years</option>' + 
+          cache.academicYears.map(y => `<option value="${y.id}">${y.year_name}</option>`).join('');
+      }
+      
+      if (deptsToRender.length === 0) {
+        container.innerHTML = `<div style="padding: 2rem; text-align: center; color: var(--text-muted);">No departments found.</div>`;
+        return;
+      }
+
+      let html = '';
+      
+      deptsToRender.forEach(dept => {
+        html += `
+          <div style="background: white; border: 1px solid var(--border-color); border-radius: 12px; padding: 1.5rem; box-shadow: 0 4px 12px rgba(0,0,0,0.03); margin-bottom: 1.5rem;">
+            <h3 style="font-size: 1.25rem; font-weight: 700; color: var(--primary-color); margin-bottom: 1.5rem; display: flex; align-items: center; gap: 8px; border-bottom: 2px solid var(--primary-light); padding-bottom: 0.75rem;">
+              <i data-lucide="building" style="width:20px;height:20px;"></i>
+              ${dept.department_name}
+            </h3>
+        `;
+        
+        const clsList = cache.classes.filter(c => c.department_id === dept.id);
+        if (clsList.length === 0) {
+          html += `<p style="color: var(--text-muted); font-size: 0.875rem;">No classes in this department.</p>`;
+        } else {
+          html += `<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1.5rem;">`;
+          clsList.forEach(cls => {
+            html += `
+              <div style="background: var(--bg-body); border-radius: 10px; border: 1px solid var(--border-color); padding: 1.25rem;">
+                <h4 style="font-size: 1.1rem; font-weight: 700; color: var(--text-color); margin-bottom: 1rem; display: flex; align-items: center; gap: 6px;">
+                  <i data-lucide="graduation-cap" style="width:16px;height:16px;color:var(--slate);"></i> ${cls.class_name}
+                </h4>
+            `;
+            
+            const semList = cache.semesters.filter(s => s.class_id === cls.id);
+            if (semList.length === 0) {
+              html += `<p style="color: var(--text-muted); font-size: 0.875rem;">No semesters found.</p>`;
+            } else {
+              html += `<div style="display: flex; flex-direction: column; gap: 1rem;">`;
+              semList.forEach(sem => {
+                html += `
+                  <div>
+                    <h5 style="font-size: 0.85rem; font-weight: 700; color: var(--slate); margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.5px;">${sem.semester_name}</h5>
+                `;
+                
+                const batchList = cache.batches.filter(b => b.semester_id === sem.id);
+                if (batchList.length === 0) {
+                  html += `<p style="color: var(--text-muted); font-size: 0.85rem; margin: 0;">No batches active.</p>`;
+                } else {
+                  html += `<div style="display: flex; flex-direction: column; gap: 0.5rem;">`;
+                  batchList.forEach(batch => {
+                    html += `
+                      <div style="display: flex; align-items: center; justify-content: space-between; background: white; border: 1px solid var(--border-color); padding: 0.6rem 1rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.02);">
+                        <span style="font-size: 0.9rem; font-weight: 600;">${batch.batch_name}</span>
+                        <button onclick="downloadStudentData('${batch.id}')" class="btn btn-outline" style="padding: 0.35rem 0.75rem; font-size: 0.75rem; display: flex; align-items: center; gap: 6px; border-radius: 6px;" id="btn-dl-${batch.id}">
+                          <i data-lucide="download" style="width:14px;height:14px;"></i> Get CSV
+                        </button>
+                      </div>
+                    `;
+                  });
+                  html += `</div>`;
+                }
+                html += `</div>`;
+              });
+              html += `</div>`;
+            }
+            html += `</div>`;
+          });
+          html += `</div>`;
+        }
+        html += `</div>`;
+      });
+      
+      container.innerHTML = html;
+      lucide.createIcons();
+    }
+
+    function showLogin() {
+      document.getElementById('login-overlay').classList.remove('hidden');
+      document.getElementById('app-container').classList.remove('visible');
+    }
+
+    async function login(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const btn = document.getElementById('login-btn');
+      const errEl = document.getElementById('login-error');
+
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.innerHTML = '<i data-lucide="loader-2" class="lucide-spin"></i> Signing in...';
+      lucide.createIcons();
+
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+      if (error) {
+        errEl.textContent = error.message;
+        errEl.style.display = 'block';
+        btn.disabled = false;
+        btn.innerHTML = 'Secure Sign In <i data-lucide="lock" style="width:16px;height:16px;"></i>';
+        lucide.createIcons();
+        return;
+      }
+      
+      if (data.session) {
+        await handleLoggedIn(data.session);
+      }
+    }
+
+    async function handleLoggedIn(session) {
+      // Fetch user profile and verify SUPERADMIN role
+      const { data: profile } = await supabase.from('profiles').select('id, full_name').eq('auth_user_id', session.user.id).single();
+      
+      if (!profile) {
+        await logoutAndShowError("Profile not found.");
+        return;
+      }
+
+      let isSuperadmin = false;
+      try {
+        const { data: ctx } = await supabase.rpc('get_caller_context', { p_auth_user_id: session.user.id });
+        if (ctx && ctx.role === 'SUPERADMIN') isSuperadmin = true;
+      } catch(e) {}
+      if (!isSuperadmin && profile?.id) {
+        try {
+          const { data: sysRole } = await supabase.from('system_roles').select('role').eq('profile_id', profile.id).maybeSingle();
+          if (sysRole && sysRole.role === 'SUPERADMIN') isSuperadmin = true;
+        } catch(e) {}
+      }
+      if (!isSuperadmin) {
+        const emailLower = (session.user.email || '').toLowerCase();
+        const metaRole = session?.user?.user_metadata?.role || session?.user?.app_metadata?.role;
+        if (metaRole === 'SUPERADMIN' || emailLower.includes('superadmin') || emailLower.startsWith('super.')) {
+          isSuperadmin = true;
+        }
+      }
+      if (isSuperadmin && profile?.id) {
+        try {
+          await supabase.from('system_roles').upsert([{ profile_id: profile.id, role: 'SUPERADMIN' }], { onConflict: 'profile_id' });
+        } catch(e) {}
+      }
+      if (!isSuperadmin) {
+        showErrorOverlay("Unauthorized: This portal is strictly for SUPERADMIN users.");
+        return;
+      }
+
+      document.getElementById('login-overlay').classList.add('hidden');
+      document.getElementById('app-container').classList.add('visible');
+      
+      document.getElementById('sidebar-user-name').textContent = profile.full_name || 'Admin';
+      document.getElementById('sidebar-avatar').textContent = (profile.full_name || 'A').substring(0, 2).toUpperCase();
+    }
+
+    function showErrorOverlay(msg) {
+      const errEl = document.getElementById('login-error');
+      if (errEl) {
+        errEl.textContent = msg;
+        errEl.style.display = 'block';
+      }
+      const btn = document.getElementById('login-btn');
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = 'Secure Sign In <i data-lucide="lock" style="width:16px;height:16px;"></i>';
+      }
+      if (window.lucide) lucide.createIcons();
+      showLogin();
+    }
+
+    async function logout() {
+      await supabase.auth.signOut();
+      showLogin();
+    }
+
+    window.downloadStudentData = async function(batchId) {
+      if (!batchId) return;
+      const btn = document.getElementById(`btn-dl-${batchId}`);
+      
+      const originalText = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i data-lucide="loader-2" class="lucide-spin" style="width:14px;height:14px;"></i> Wait...';
+      lucide.createIcons();
+
+      try {
+        const hierInst = document.getElementById('hier-institute').value;
+        const hierYear = document.getElementById('hier-year').value;
+        
+        await executeDownloadQuery(hierInst, hierYear, null, null, null, batchId, btn);
+        
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+        lucide.createIcons();
+      } catch (error) {
+        alert("Download Failed: " + error.message);
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+        lucide.createIcons();
+      }
+    };
+
+    window.downloadFilteredData = async function() {
+      const btn = document.getElementById('btn-download');
+      const errEl = document.getElementById('dl-error');
+      
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.innerHTML = '<i data-lucide="loader-2" class="lucide-spin" style="width:18px;height:18px;"></i> Generating...';
+      lucide.createIcons();
+
+      try {
+        const instId = document.getElementById('filter-institute').value;
+        const yearId = document.getElementById('filter-year').value;
+        const deptId = document.getElementById('filter-dept').value;
+        const classId = document.getElementById('filter-class').value;
+        const semId = document.getElementById('filter-sem').value;
+        const batchId = document.getElementById('filter-batch').value;
+
+        await executeDownloadQuery(instId, yearId, deptId, classId, semId, batchId, btn);
+
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="download" style="width:18px;height:18px;"></i> Generate & Download CSV';
+        lucide.createIcons();
+      } catch (error) {
+        errEl.textContent = error.message;
+        errEl.style.display = 'block';
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="download" style="width:18px;height:18px;"></i> Generate & Download CSV';
+        lucide.createIcons();
+      }
+    };
+    window.downloadFilteredDataPDF = async function() {
+      const btn = document.getElementById('btn-download-pdf');
+      const errEl = document.getElementById('dl-error');
+      
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.innerHTML = '<i data-lucide="loader-2" class="lucide-spin" style="width:18px;height:18px;"></i> Generating PDF...';
+      lucide.createIcons();
+
+      try {
+        const instId = document.getElementById('filter-institute').value;
+        const yearId = document.getElementById('filter-year').value;
+        const deptId = document.getElementById('filter-dept').value;
+        const classId = document.getElementById('filter-class').value;
+        const semId = document.getElementById('filter-sem').value;
+        const batchId = document.getElementById('filter-batch').value;
+
+        await executeDownloadQueryPDF(instId, yearId, deptId, classId, semId, batchId, btn);
+
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="file-text" style="width:18px;height:18px;"></i> Generate & Download PDF';
+        lucide.createIcons();
+      } catch (error) {
+        errEl.textContent = error.message;
+        errEl.style.display = 'block';
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="file-text" style="width:18px;height:18px;"></i> Generate & Download PDF';
+        lucide.createIcons();
+      }
+    };
+
+    async function executeDownloadQueryPDF(instId, yearId, deptId, classId, semId, batchId, btnElement) {
+        let selectStr = `
+            id,
+            roll_no,
+            pnr_no,
+            student_admissions!inner (
+              admission_no,
+              register_no,
+              profiles!student_admissions_profile_id_fkey (
+                full_name,
+                email,
+                phone,
+                parent_phone
+              )
+            )
+        `;
+        
+        if (batchId) {
+          selectStr += `, student_batches!inner(batch_id)`;
+        }
+
+        let allData = [];
+        let from = 0;
+        let step = 1000;
+        let hasMore = true;
+
+        while (hasMore) {
+            if (btnElement) {
+                btnElement.innerHTML = `<i data-lucide="loader-2" class="lucide-spin" style="width:14px;height:14px;"></i> Fetching & Processing ${from} - ${from + step}...`;
+                lucide.createIcons();
+            }
+
+            let query = supabase.from('student_enrolments').select(selectStr).eq('status', 'ACTIVE').is('deleted_at', null);
+
+            if (instId) query = query.eq('institute_id', instId);
+            if (yearId) query = query.eq('academic_year_id', yearId);
+            if (deptId) query = query.eq('department_id', deptId);
+            if (classId) query = query.eq('class_id', classId);
+            if (semId) query = query.eq('semester_id', semId);
+            if (batchId) query = query.eq('student_batches.batch_id', batchId);
+
+            const { data, error } = await query.range(from, from + step - 1);
+            if (error) throw error;
+            
+            if (data && data.length > 0) {
+                allData = allData.concat(data);
+                from += step;
+                if (data.length < step) hasMore = false;
+            } else {
+                hasMore = false;
+            }
+        }
+        
+        if (allData.length === 0) {
+            throw new Error("No active student records found.");
+        }
+
+        if (btnElement) {
+            btnElement.innerHTML = `<i data-lucide="loader-2" class="lucide-spin" style="width:14px;height:14px;"></i> Generating PDF Layout...`;
+            lucide.createIcons();
+        }
+
+        allData.sort((a, b) => String(a.roll_no || '').localeCompare(String(b.roll_no || ''), undefined, {numeric: true}));
+        
+        const tableBody = allData.map(record => {
+            const adm = record.student_admissions || {};
+            const prof = adm.profiles || {};
+            
+            return [
+                adm.register_no || '-',
+                adm.admission_no || '-',
+                prof.full_name || '-',
+                record.roll_no || '-',
+                prof.phone || '-',
+                prof.parent_phone || '-',
+                prof.email || '-'
+            ];
+        });
+
+        // Get dropdown text values for subtitle
+        let filterText = "";
+        const instEl = document.getElementById('filter-institute');
+        const deptEl = document.getElementById('filter-dept');
+        const classEl = document.getElementById('filter-class');
+        const semEl = document.getElementById('filter-sem');
+        const batchEl = document.getElementById('filter-batch');
+        
+        if(instEl.options[instEl.selectedIndex] && instEl.value) filterText += "Institute: " + instEl.options[instEl.selectedIndex].text;
+        if(deptId && deptEl.options[deptEl.selectedIndex]) filterText += " | Dept: " + deptEl.options[deptEl.selectedIndex].text;
+        if(classId && classEl.options[classEl.selectedIndex]) filterText += " | Class: " + classEl.options[classEl.selectedIndex].text;
+        if(semId && semEl.options[semEl.selectedIndex]) filterText += " | Sem: " + semEl.options[semEl.selectedIndex].text;
+        if(batchId && batchEl.options[batchEl.selectedIndex]) filterText += " | Batch: " + batchEl.options[batchEl.selectedIndex].text;
+
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF('landscape');
+        
+        doc.setFontSize(18);
+        doc.setTextColor(30, 41, 59); // text-slate-800
+        doc.text("Data Downloader - Student List", 14, 22);
+        
+        doc.setFontSize(10);
+        doc.setTextColor(100, 116, 139); // text-slate-500
+        doc.text(filterText || "All Students", 14, 30);
+        
+        doc.text("Generated on: " + new Date().toLocaleString(), 14, 36);
+        
+        doc.autoTable({
+            startY: 42,
+            head: [["Reg No", "Adm No", "Student Name", "Roll No", "Student Phone", "Parent Phone", "Email"]],
+            body: tableBody,
+            theme: 'grid',
+            headStyles: { fillColor: [79, 70, 229], textColor: [255,255,255], fontStyle: 'bold' },
+            styles: { fontSize: 7, cellPadding: 2 },
+            alternateRowStyles: { fillColor: [248, 250, 252] },
+            margin: { top: 40 }
+        });
+        
+        doc.save(`student_data_${new Date().toISOString().split('T')[0]}.pdf`);
+    }
+
+    async function executeDownloadQuery(instId, yearId, deptId, classId, semId, batchId, btnElement) {
+
+        let selectStr = `
+            id,
+            roll_no,
+            pnr_no,
+            student_admissions!inner (
+              admission_no,
+              register_no,
+              profiles!student_admissions_profile_id_fkey (
+                full_name,
+                email,
+                phone,
+                parent_phone
+              )
+            )
+        `;
+        
+        if (batchId) {
+          selectStr += `, student_batches!inner(batch_id)`;
+        }
+
+        let csvChunks = [];
+        
+        // Define CSV Headers
+        const headers = [
+            "Register No", 
+            "Admission No", 
+            "Name", 
+            "Email", 
+            "Roll No", 
+            "Student Phone", 
+            "Father Phone"
+        ];
+        
+        // Push headers as the first chunk
+        csvChunks.push(Papa.unparse([headers], { header: false }));
+
+        let from = 0;
+        let step = 1000;
+        let hasMore = true;
+
+        while (hasMore) {
+            if (btnElement) {
+                btnElement.innerHTML = `<i data-lucide="loader-2" class="lucide-spin" style="width:14px;height:14px;"></i> Fetching & Processing ${from} - ${from + step}...`;
+                lucide.createIcons();
+            }
+
+            let query = supabase.from('student_enrolments').select(selectStr).eq('status', 'ACTIVE').is('deleted_at', null);
+
+            if (instId) query = query.eq('institute_id', instId);
+            if (yearId) query = query.eq('academic_year_id', yearId);
+            if (deptId) query = query.eq('department_id', deptId);
+            if (classId) query = query.eq('class_id', classId);
+            if (semId) query = query.eq('semester_id', semId);
+            if (batchId) query = query.eq('student_batches.batch_id', batchId);
+
+            const { data, error } = await query.range(from, from + step - 1);
+
+            if (error) throw error;
+            
+            if (data && data.length > 0) {
+                // Sort chunk by Roll No (handles numeric and alphanumeric naturally)
+                data.sort((a, b) => String(a.roll_no || '').localeCompare(String(b.roll_no || ''), undefined, {numeric: true}));
+                
+                // Flatten this specific chunk to save memory
+                const flattenedChunk = data.map(record => {
+                    const adm = record.student_admissions || {};
+                    const prof = adm.profiles || {};
+                    
+                    return [
+                        adm.register_no || '-',
+                        adm.admission_no || '-',
+                        prof.full_name || '-',
+                        prof.email || '-',
+                        record.roll_no || '-',
+                        prof.phone || '-',
+                        prof.parent_phone || '-'
+                    ];
+                });
+
+                // Convert chunk to CSV string (no headers) and append to chunks
+                const chunkCsv = Papa.unparse(flattenedChunk, { header: false });
+                csvChunks.push(chunkCsv);
+
+                from += step;
+                if (data.length < step) {
+                    hasMore = false;
+                }
+            } else {
+                hasMore = false;
+            }
+        }
+        
+        if (csvChunks.length <= 1) { // Only headers exist
+            throw new Error("No active student records found.");
+        }
+
+        if (btnElement) {
+            btnElement.innerHTML = `<i data-lucide="loader-2" class="lucide-spin" style="width:14px;height:14px;"></i> Finalizing CSV...`;
+            lucide.createIcons();
+        }
+
+        // Combine all CSV chunks with newlines
+        const finalCsv = csvChunks.join('\\n');
+
+        // Create a downloadable Blob
+        const blob = new Blob([finalCsv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", `student_data_${new Date().toISOString().split('T')[0]}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+    })();
+  </script>
+  <script src="assets/js/logger.js?v=20261105_v22"></script>
+  <script src="assets/js/saved_accounts.js"></script>
+  <script src="assets/js/admin_switcher.js"></script>
+</body>
+</html>

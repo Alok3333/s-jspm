@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OneCollege 360 ERP | HOD Work Portal</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <link rel="stylesheet" href="assets/css/admin.css">
+    <script>
+        // Immediate check to prevent login modal flash on reload
+        try {
+            if (localStorage.getItem('onecollege_auth_token') || localStorage.getItem('jspmapp_auth_token')) {
+                document.documentElement.classList.add('has-stored-session');
+            }
+        } catch(e) {}
+
+        // Global reliable logout available immediately from head
+        window.logout = window.handleLogout = async function() {
+            try {
+                document.documentElement.classList.add('auth-cleared');
+                document.documentElement.classList.remove('has-stored-session');
+                const btn = document.getElementById('header-logout-btn') || document.getElementById('sidebar-logout');
+                if (btn) {
+                    btn.disabled = true;
+                    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Logging Out...</span>';
+                }
+                const sb = window.supabase || window.supabaseClient;
+                if (sb && sb.auth && typeof sb.auth.signOut === 'function') {
+                    await Promise.race([
+                        sb.auth.signOut({ scope: 'local' }),
+                        new Promise(r => setTimeout(r, 1200))
+                    ]).catch(() => {});
+                }
+            } catch (e) {}
+            try {
+                const keys = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && (k.includes('auth') || k.includes('token') || k.includes('supabase') || k.includes('onecollege') || k.includes('jspm'))) {
+                        keys.push(k);
+                    }
+                }
+                keys.forEach(k => localStorage.removeItem(k));
+                sessionStorage.clear();
+            } catch(e) {}
+            window.location.replace(window.location.pathname);
+        };
+    </script>
+    <style>
+        html.has-stored-session:not(.auth-cleared) #login-overlay { display: none !important; }
+        html.has-stored-session:not(.auth-cleared) #app-container { opacity: 1 !important; }
+
+        /* Sidebar Navigation: Exact parity with admin.html */
+        .sidebar .nav-item,
+        .sidebar a.nav-item,
+        .sidebar a.nav-item:link,
+        .sidebar a.nav-item:visited {
+            color: #cbd5e1 !important;
+            text-decoration: none !important;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 13.5px;
+            font-weight: 500;
+            transition: all 0.18s ease;
+            margin-bottom: 3px;
+            position: relative;
+            list-style: none;
+            user-select: none;
+        }
+
+        .sidebar .nav-item i,
+        .sidebar a.nav-item i {
+            width: 20px;
+            text-align: center;
+            font-size: 15px;
+            color: #94a3b8 !important;
+            opacity: 0.9;
+            transition: color 0.18s ease, transform 0.18s ease;
+        }
+
+        .sidebar .nav-item:hover,
+        .sidebar a.nav-item:hover {
+            background: rgba(255, 255, 255, 0.08) !important;
+            color: #ffffff !important;
+            transform: translateX(3px);
+        }
+
+        .sidebar .nav-item:hover i,
+        .sidebar a.nav-item:hover i {
+            color: #ffffff !important;
+            opacity: 1;
+        }
+
+        .sidebar .nav-item.active,
+        .sidebar a.nav-item.active {
+            background: linear-gradient(90deg, rgba(99, 102, 241, 0.28), rgba(99, 102, 241, 0.08)) !important;
+            color: #ffffff !important;
+            font-weight: 600 !important;
+        }
+
+        .sidebar .nav-item.active::before,
+        .sidebar a.nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 20%;
+            bottom: 20%;
+            width: 3px;
+            border-radius: 0 3px 3px 0;
+            background: #818cf8;
+        }
+
+        .sidebar .nav-item.active i,
+        .sidebar a.nav-item.active i {
+            color: #a5b4fc !important;
+            opacity: 1;
+        }
+
+        /* Welcome Banner & Quick Access Cards */
+        .welcome-box {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            border-radius: 20px;
+            padding: 2.25rem 2.5rem;
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 2rem;
+            box-shadow: 0 12px 30px -10px rgba(79, 70, 229, 0.4);
+        }
+
+        .welcome-box::after {
+            content: '';
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 40%;
+            background: radial-gradient(circle at 100% 50%, rgba(255,255,255,0.15) 0%, transparent 65%);
+            pointer-events: none;
+        }
+
+        .welcome-box-header {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            position: relative;
+            z-index: 2;
+        }
+
+        .welcome-box-header .welcome-icon-box {
+            width: 64px;
+            height: 64px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        .welcome-box-header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            margin: 0 0 0.35rem 0;
+            font-family: 'Outfit', sans-serif;
+            letter-spacing: -0.5px;
+            color: #ffffff;
+        }
+
+        .welcome-box-header p {
+            font-size: 0.98rem;
+            opacity: 0.92;
+            margin: 0;
+            font-weight: 500;
+            color: #e0e7ff;
+        }
+
+        .quick-access-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .tool-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 1.75rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tool-card:hover {
+            border-color: #c7d2fe;
+            box-shadow: 0 12px 28px -12px rgba(79, 70, 229, 0.2);
+            transform: translateY(-3px);
+        }
+
+        .tool-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(180deg, #4f46e5, #7c3aed);
+            border-radius: 4px 0 0 4px;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .tool-card:hover::before {
+            opacity: 1;
+        }
+
+        .tool-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .tool-card .tool-icon-wrapper {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            background: #eef2ff;
+            color: #4f46e5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 21px;
+            transition: all 0.25s ease;
+        }
+
+        .tool-card:hover .tool-icon-wrapper {
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: #ffffff;
+            transform: scale(1.05);
+            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+        }
+
+        .tool-card-arrow {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #f8fafc;
+            color: #94a3b8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            transition: all 0.2s ease;
+        }
+
+        .tool-card:hover .tool-card-arrow {
+            background: #eef2ff;
+            color: #4f46e5;
+            transform: translateX(3px);
+        }
+
+        .tool-card h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.18rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin: 0;
+        }
+
+        .tool-card p {
+            font-size: 0.88rem;
+            color: #64748b;
+            line-height: 1.55;
+            font-weight: 400;
+            margin: 0;
+            flex: 1;
+        }
+
+        /* Profile View */
+        .profile-container {
+            max-width: 680px;
+            margin: 0 auto;
+        }
+
+        .profile-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 1px 3px rgba(16, 24, 40, 0.05);
+            margin-bottom: 1.5rem;
+        }
+
+        .profile-header-wrap {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            margin-bottom: 1.75rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .profile-avatar-circle {
+            width: 80px;
+            height: 80px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 800;
+            font-family: 'Outfit', sans-serif;
+            box-shadow: 0 8px 20px rgba(79, 70, 229, 0.3);
+            flex-shrink: 0;
+        }
+
+        .profile-details-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .profile-detail-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .profile-detail-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 10px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6366f1;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .profile-detail-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 2px;
+        }
+
+        .profile-detail-value {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #0f172a;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Login Overlay -->
+    <div id="login-overlay" class="login-overlay">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="login-badge">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+                <h2>OneCollege 360 ERP</h2>
+                <p>HOD Portal • Secure Department Sign In</p>
+            </div>
+            <div id="login-error" class="error-msg" style="display:none; color: #ef4444; background: #fef2f2; border: 1px solid #fee2e2; padding: 10px 14px; border-radius: 10px; font-size: 13px; margin-bottom: 1rem; text-align: left;"></div>
+
+            <!-- MULTIPLE SAVED ACCOUNTS SECTION -->
+            <div id="saved-accounts-section" class="saved-accounts-section" style="display: none;">
+                <div class="saved-accounts-header">
+                    <span class="saved-accounts-title"><i class="fa-solid fa-users" style="color: #6366f1;"></i> Choose Account</span>
+                    <button type="button" class="saved-accounts-add-btn" onclick="addNewAccountMode()"><i class="fa-solid fa-plus"></i> Use another</button>
+                </div>
+                <div id="saved-accounts-list" class="saved-accounts-list"></div>
+            </div>
+
+            <form id="login-form">
+                <div class="field-group">
+                    <label>Email Address</label>
+                    <input type="email" id="login-email" required placeholder="hod@college.edu" class="form-control" style="width: 100%; padding: 0.85rem 1rem; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 0.95rem; font-family: inherit; outline: none; background: #f8fafc; transition: all 0.2s;">
+                </div>
+                <div class="field-group">
+                    <label>Password</label>
+                    <div class="pwd-wrap">
+                        <input type="password" id="login-password" required placeholder="••••••••" class="form-control" style="width: 100%; padding: 0.85rem 2.8rem 0.85rem 1rem; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 0.95rem; font-family: inherit; outline: none; background: #f8fafc; transition: all 0.2s;">
+                        <button type="button" class="pwd-toggle" aria-label="Toggle password visibility" onclick="const p = document.getElementById('login-password'); const i = this.querySelector('i'); if(p.type==='text'){p.type='password'; i.classList.remove('fa-eye'); i.classList.add('fa-eye-slash');}else{p.type='text'; i.classList.remove('fa-eye-slash'); i.classList.add('fa-eye');}">
+                            <i class="fa-solid fa-eye-slash"></i>
+                        </button>
+                    </div>
+                </div>
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px; margin-bottom: 8px;">
+                    <label style="display: inline-flex; align-items: center; gap: 7px; cursor: pointer; text-transform: none; font-size: 12px; font-weight: 500; color: #64748b; margin-bottom: 0; user-select: none;">
+                        <input type="checkbox" id="remember-me" checked style="width: 15px; height: 15px; accent-color: #6366f1; cursor: pointer; margin: 0;">
+                        <span>Remember login details</span>
+                    </label>
+                </div>
+                <button type="submit" id="login-btn" class="btn btn-primary" style="width: 100%; margin-top: 0.75rem; padding: 0.85rem 1.5rem; border-radius: 10px; font-weight: 700; font-size: 0.95rem; background: linear-gradient(135deg, #4f46e5, #7c3aed); color: white; border: none; cursor: pointer; box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35); transition: all 0.2s;">
+                    Sign In <i class="fa-solid fa-arrow-right" style="margin-left: 6px;"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+    <div id="app-container">
+
+        <!-- Sidebar: Exact match with admin.html design, color, text & structure -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon-wrapper">
+                    <i class="fa-solid fa-landmark"></i>
+                </div>
+                <div class="brand-text">
+                    <h2>OneCollege 360</h2>
+                    <span>HOD PORTAL</span>
+                </div>
+                <div class="pro-badge">PRO</div>
+                <button id="sidebar-close-btn" class="sidebar-close-btn" aria-label="Close Menu" type="button">
+                    <i class="fa-solid fa-xmark" style="font-size:20px;"></i>
+                </button>
+            </div>
+
+            <div class="sidebar-nav" id="sidebar-nav">
+                <div class="nav-section">Main <i class="fa-solid fa-chevron-down" style="margin-left: auto;"></i></div>
+                <li class="nav-item active" onclick="switchView('home', this)" data-view="home">
+                    <i class="fa-solid fa-gauge-high"></i> Dashboard
+                </li>
+                <li class="nav-item" onclick="switchView('profile', this)" data-view="profile">
+                    <i class="fa-solid fa-user-tie"></i> My Profile
+                </li>
+
+                <div class="nav-section">Administration <i class="fa-solid fa-chevron-down" style="margin-left: auto;"></i></div>
+                <a href="academicdata.html" class="nav-item">
+                    <i class="fa-solid fa-sitemap"></i> Academic Data
+                </a>
+                <a href="admin.html" class="nav-item">
+                    <i class="fa-solid fa-sliders"></i> Admin Control Panel
+                </a>
+                <a href="auditlog.html" class="nav-item">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Audit Logs
+                </a>
+                <a href="datadownloader.html" class="nav-item">
+                    <i class="fa-solid fa-cloud-arrow-down"></i> Data Downloader
+                </a>
+
+                <div class="nav-section">Academic & Exams <i class="fa-solid fa-chevron-down" style="margin-left: auto;"></i></div>
+                <a href="exams.html" class="nav-item">
+                    <i class="fa-solid fa-file-pen"></i> Examinations & Marks
+                </a>
+                <a href="report.html" class="nav-item">
+                    <i class="fa-solid fa-chart-pie"></i> Master Reports
+                </a>
+                <a href="feedbackpro.html" class="nav-item">
+                    <i class="fa-solid fa-star-half-stroke"></i> Feedback Manager
+                </a>
+
+                <div class="nav-section">Communication <i class="fa-solid fa-chevron-down" style="margin-left: auto;"></i></div>
+                <a href="notice.html" class="nav-item">
+                    <i class="fa-solid fa-bullhorn"></i> Notice Board
+                </a>
+                <a href="complaints.html" class="nav-item">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Complaints Desk
+                </a>
+                <a href="messenger.html" class="nav-item">
+                    <i class="fa-solid fa-comments"></i> Campus Messenger
+                </a>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-avatar" id="sidebar-avatar">H</div>
+                <div class="user-info">
+                    <div class="user-name" id="sidebar-user-name">Loading...</div>
+                    <div class="user-role" id="sidebar-user-role">Head of Department</div>
+                </div>
+                <button class="logout-icon" id="sidebar-logout" title="Logout" type="button" onclick="logout()">
+                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="header">
+                <div class="header-left">
+                    <button id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Toggle Menu" type="button">
+                        <i class="fa-solid fa-bars" style="font-size:20px;"></i>
+                    </button>
+                    <div class="header-title-wrap">
+                        <div class="header-breadcrumb">
+                            <i class="fa-solid fa-house" style="font-size:12px;"></i>
+                            <span>/</span>
+                            <span id="header-breadcrumb">Dashboard</span>
+                        </div>
+                        <div class="header-title" id="header-title">HOD Department Workspace</div>
+                    </div>
+                </div>
+
+                <div class="header-right">
+                    <div class="admin-switcher-mount" style="margin-right:12px;"></div>
+
+                    <!-- Topbar Profile Trigger & Popup Card matching admin.html -->
+                    <div class="profile-dropdown-container" id="profile-dropdown-container">
+                        <button type="button" class="topbar-profile-trigger" id="header-profile-trigger" aria-haspopup="true" aria-expanded="false" onclick="toggleProfilePopup(event)">
+                            <div class="header-avatar" id="header-avatar">H</div>
+                            <div class="header-user-info">
+                                <span class="header-user-name" id="header-user-name">Head of Department</span>
+                                <span class="header-user-role" id="header-user-role">HOD</span>
+                            </div>
+                            <i class="fa-solid fa-chevron-down header-chevron" id="header-profile-chevron"></i>
+                        </button>
+
+                        <!-- Profile Popup Card -->
+                        <div class="profile-popup-card" id="profile-popup-card">
+                            <div class="popup-card-header">
+                                <div class="popup-card-avatar" id="popup-avatar">H</div>
+                                <div class="popup-card-user">
+                                    <div class="popup-name" id="popup-user-name">Head of Department</div>
+                                    <span class="popup-role-badge" id="popup-user-role">HOD</span>
+                                    <div class="popup-email" id="popup-user-email">hod@college.edu</div>
+                                </div>
+                            </div>
+
+                            <div class="popup-card-divider"></div>
+
+                            <div class="popup-card-meta">
+                                <div class="popup-meta-item">
+                                    <span class="meta-label"><i class="fa-solid fa-shield-halved"></i> Role Scope</span>
+                                    <span class="meta-value" id="popup-access-level">Department Authority</span>
+                                </div>
+                                <div class="popup-meta-item">
+                                    <span class="meta-label"><i class="fa-solid fa-circle-check"></i> Session</span>
+                                    <span class="meta-value" style="color: #10b981; font-weight: 600;"><i class="fa-solid fa-circle" style="font-size: 7px; margin-right: 4px;"></i> Active</span>
+                                </div>
+                            </div>
+
+                            <div class="popup-card-divider"></div>
+
+                            <div class="popup-card-actions">
+                                <button type="button" class="popup-logout-btn" id="header-logout-btn" onclick="logout()">
+                                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                                    <span>Log Out</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-area" style="flex: 1; overflow-y: auto; padding: 1.75rem 2rem;">
+
+                <!-- Dashboard View -->
+                <div id="view-home" class="view-section" style="display: block; width: 100%;">
+                    
+                    <!-- Welcome Box -->
+                    <div class="welcome-box">
+                        <div class="welcome-box-header">
+                            <div class="welcome-icon-box">
+                                <i class="fa-solid fa-graduation-cap"></i>
+                            </div>
+                            <div>
+                                <h1>Welcome, <span id="welcome-name">HOD</span></h1>
+                                <p>Manage your department's academic progress, student examinations, grievances, and faculty performance.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Access Cards Grid -->
+                    <div class="quick-access-grid">
+
+                        <a href="academicdata.html" class="tool-card">
+                            <div class="tool-card-header">
+                                <div class="tool-icon-wrapper"><i class="fa-solid fa-sitemap"></i></div>
+                                <div class="tool-card-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                            </div>
+                            <h3>Academic Data</h3>
+                            <p>Manage student records, batch hierarchies, courses, and department academic structure.</p>
+                        </a>
+
+                        <a href="admin.html" class="tool-card">
+                            <div class="tool-card-header">
+                                <div class="tool-icon-wrapper"><i class="fa-solid fa-sliders"></i></div>
+                                <div class="tool-card-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                            </div>
+                            <h3>Admin Panel</h3>
+                            <p>Manage teacher allocations, department staff permissions, and administrative settings.</p>
+                        </a>
+
+                        <a href="exams.html" class="tool-card">
+                            <div class="tool-card-header">
+                                <div class="tool-icon-wrapper"><i class="fa-solid fa-file-pen"></i></div>
+                                <div class="tool-card-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                            </div>
+                            <h3>Examinations & Marks</h3>
+                            <p>Oversee exam schedules, internal marks entry, student grades, and marksheet verification.</p>
+                        </a>
+
+                        <a href="report.html" class="tool-card">
+                            <div class="tool-card-header">
+                                <div class="tool-icon-wrapper"><i class="fa-solid fa-chart-pie"></i></div>
+                                <div class="tool-card-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                            </div>
+                            <h3>Master Reports</h3>
+                            <p>Generate real-time statistical reports, attendance trends, and syllabus progress summaries.</p>
+                        </a>
+
+                        <a href="feedbackpro.html" class="tool-card">
+                            <div class="tool-card-header">
+                                <div class="tool-icon-wrapper"><i class="fa-solid fa-star-half-stroke"></i></div>
+                                <div class="tool-card-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                            </div>
+                            <h3>Feedback Manager</h3>
+                            <p>Review student feedback campaigns, teacher evaluation metrics, and department ratings.</p>
+                        </a>
+
+                        <a href="notice.html" class="tool-card">
+                            <div class="tool-card-header">
+                                <div class="tool-icon-wrapper"><i class="fa-solid fa-bullhorn"></i></div>
+                                <div class="tool-card-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                            </div>
+                            <h3>Notice Board</h3>
+                            <p>Publish department announcements, academic circulars, and official notifications.</p>
+                        </a>
+
+                        <a href="complaints.html" class="tool-card">
+                            <div class="tool-card-header">
+                                <div class="tool-icon-wrapper"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                                <div class="tool-card-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                            </div>
+                            <h3>Complaints Desk</h3>
+                            <p>Review, track, and securely resolve student grievances and departmental issues.</p>
+                        </a>
+
+                        <a href="messenger.html" class="tool-card">
+                            <div class="tool-card-header">
+                                <div class="tool-icon-wrapper"><i class="fa-solid fa-comments"></i></div>
+                                <div class="tool-card-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                            </div>
+                            <h3>Campus Messenger</h3>
+                            <p>Communicate directly with departmental faculty, students, and administration.</p>
+                        </a>
+
+                        <a href="datadownloader.html" class="tool-card">
+                            <div class="tool-card-header">
+                                <div class="tool-icon-wrapper"><i class="fa-solid fa-cloud-arrow-down"></i></div>
+                                <div class="tool-card-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                            </div>
+                            <h3>Data Downloader</h3>
+                            <p>Export department student rosters, exam marks, and attendance data in Excel/CSV.</p>
+                        </a>
+
+                        <a href="auditlog.html" class="tool-card">
+                            <div class="tool-card-header">
+                                <div class="tool-icon-wrapper"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                                <div class="tool-card-arrow"><i class="fa-solid fa-arrow-right"></i></div>
+                            </div>
+                            <h3>Audit Logs</h3>
+                            <p>Inspect department activity trails, grade modifications, and system access history.</p>
+                        </a>
+
+                    </div>
+                </div>
+
+                <!-- Profile View -->
+                <div id="view-profile" class="view-section" style="display: none; width: 100%;">
+                    <div class="profile-container">
+                        <div class="profile-card">
+                            <div class="profile-header-wrap">
+                                <div class="profile-avatar-circle" id="prof-avatar">H</div>
+                                <div>
+                                    <h2 id="prof-name" style="font-size: 1.5rem; font-weight: 800; color: #0f172a; margin-bottom: 0.25rem; font-family: 'Outfit', sans-serif;">Loading...</h2>
+                                    <span id="prof-role" class="popup-role-badge" style="font-size: 11px; padding: 3px 10px;">HOD</span>
+                                </div>
+                            </div>
+
+                            <div class="profile-details-grid">
+                                <div class="profile-detail-row">
+                                    <div class="profile-detail-icon"><i class="fa-solid fa-envelope"></i></div>
+                                    <div>
+                                        <div class="profile-detail-label">Email Address</div>
+                                        <div id="prof-email" class="profile-detail-value">...</div>
+                                    </div>
+                                </div>
+                                <div class="profile-detail-row">
+                                    <div class="profile-detail-icon"><i class="fa-solid fa-phone"></i></div>
+                                    <div>
+                                        <div class="profile-detail-label">Contact Number</div>
+                                        <div id="prof-phone" class="profile-detail-value">...</div>
+                                    </div>
+                                </div>
+                                <div class="profile-detail-row">
+                                    <div class="profile-detail-icon"><i class="fa-solid fa-shield-halved"></i></div>
+                                    <div>
+                                        <div class="profile-detail-label">Authority Level</div>
+                                        <div class="profile-detail-value">Departmental Head & Authority</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Change Password Card -->
+                        <div class="profile-card">
+                            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem;">
+                                <div style="width: 42px; height: 42px; border-radius: 10px; background: #fef2f2; border: 1px solid #fee2e2; display: flex; align-items: center; justify-content: center; color: #ef4444; font-size: 16px;">
+                                    <i class="fa-solid fa-lock"></i>
+                                </div>
+                                <div>
+                                    <h3 style="font-size: 1.15rem; font-weight: 700; color: #0f172a; margin: 0; font-family: 'Outfit', sans-serif;">Security & Credentials</h3>
+                                    <p style="font-size: 0.85rem; color: #64748b; margin: 0;">Update your portal access password</p>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                                <div>
+                                    <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #475569; margin-bottom: 6px;">New Password</label>
+                                    <input type="password" id="cp-new" class="form-control" placeholder="Enter new password (min. 6 characters)" style="width: 100%; padding: 0.85rem 1rem; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 0.95rem; font-family: inherit; outline: none; background: #f8fafc; transition: all 0.2s;">
+                                </div>
+                                <div>
+                                    <label style="display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: #475569; margin-bottom: 6px;">Confirm New Password</label>
+                                    <input type="password" id="cp-confirm" class="form-control" placeholder="Re-enter new password" style="width: 100%; padding: 0.85rem 1rem; border: 1px solid #e2e8f0; border-radius: 10px; font-size: 0.95rem; font-family: inherit; outline: none; background: #f8fafc; transition: all 0.2s;">
+                                </div>
+                                <button onclick="handleChangePassword()" id="cp-btn" class="btn btn-primary" style="margin-top: 0.5rem; padding: 0.85rem 1.5rem; border-radius: 10px; font-weight: 700; font-size: 0.95rem; background: linear-gradient(135deg, #4f46e5, #7c3aed); color: white; border: none; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+                                    <i class="fa-solid fa-shield-halved"></i> Update Password
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Application Logic -->
+    <script>
+        (function () {
+            const SUPABASE_URL = 'https://nlaubmgnlzzrieybrkak.supabase.co';
+            const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sYXVibWdubHp6cmlleWJya2FrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxMjg4NjQsImV4cCI6MjA5OTcwNDg2NH0.rPHyUX403TnEvnJ0BiFd2cC97yMnnlr9GAgcdUbsRCE';
+            let supabase, currentUser, currentSession;
+
+            // Mobile Navigation Toggle
+            function toggleMobileSidebar(open) {
+                const sidebar = document.querySelector('.sidebar');
+                const backdrop = document.getElementById('sidebar-backdrop');
+                if (!sidebar) return;
+                if (open === undefined) {
+                    sidebar.classList.toggle('mobile-open');
+                } else if (open) {
+                    sidebar.classList.add('mobile-open');
+                } else {
+                    sidebar.classList.remove('mobile-open');
+                }
+                if (backdrop) {
+                    backdrop.classList.toggle('active', sidebar.classList.contains('mobile-open'));
+                }
+            }
+
+            function initMobileNav() {
+                const sidebar = document.querySelector('.sidebar');
+                if (sidebar && window.innerWidth <= 1024) {
+                    sidebar.classList.remove('mobile-open');
+                    const backdrop = document.getElementById('sidebar-backdrop');
+                    if (backdrop) backdrop.classList.remove('active');
+                }
+                document.getElementById('mobile-menu-btn')?.addEventListener('click', () => toggleMobileSidebar(true));
+                document.getElementById('sidebar-close-btn')?.addEventListener('click', () => toggleMobileSidebar(false));
+                document.getElementById('sidebar-backdrop')?.addEventListener('click', () => toggleMobileSidebar(false));
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initMobileNav);
+            } else {
+                initMobileNav();
+            }
+
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 1024) toggleMobileSidebar(false);
+            });
+
+            // Profile Popup Toggle
+            function toggleProfilePopup(e) {
+                if (e) {
+                    if (typeof e.preventDefault === 'function') e.preventDefault();
+                    if (typeof e.stopPropagation === 'function') e.stopPropagation();
+                }
+                const popup = document.getElementById('profile-popup-card');
+                const trigger = document.getElementById('header-profile-trigger');
+                if (!popup) return;
+                const switcherDropdown = document.getElementById('admin-switcher-dropdown');
+                if (switcherDropdown) switcherDropdown.classList.remove('show');
+                const isOpen = popup.classList.toggle('open');
+                if (trigger) {
+                    trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                    trigger.classList.toggle('active', isOpen);
+                }
+            }
+            window.toggleProfilePopup = toggleProfilePopup;
+
+            function closeProfilePopup() {
+                const popup = document.getElementById('profile-popup-card');
+                const trigger = document.getElementById('header-profile-trigger');
+                if (popup && popup.classList.contains('open')) {
+                    popup.classList.remove('open');
+                    if (trigger) {
+                        trigger.setAttribute('aria-expanded', 'false');
+                        trigger.classList.remove('active');
+                    }
+                }
+            }
+            window.closeProfilePopup = closeProfilePopup;
+
+            document.addEventListener('click', (e) => {
+                const container = document.getElementById('profile-dropdown-container');
+                if (container && !container.contains(e.target)) {
+                    closeProfilePopup();
+                }
+            });
+
+            document.addEventListener('DOMContentLoaded', () => {
+                waitForLib(initApp);
+            });
+
+            function waitForLib(cb) {
+                if (window.supabase) {
+                    try {
+                        if (!localStorage.getItem('onecollege_auth_token') && localStorage.getItem('jspmapp_auth_token')) {
+                            localStorage.setItem('onecollege_auth_token', localStorage.getItem('jspmapp_auth_token'));
+                        }
+                    } catch(e) {}
+                    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+                        auth: { storageKey: 'onecollege_auth_token', autoRefreshToken: true, persistSession: true }
+                    });
+                    window.supabaseClient = supabase;
+                    cb();
+                } else {
+                    setTimeout(() => waitForLib(cb), 50);
+                }
+            }
+
+            async function initApp() {
+                supabase.auth.onAuthStateChange((event, session) => {
+                    if (!session) {
+                        showLogin();
+                    }
+                });
+
+                const { data: { session } } = await supabase.auth.getSession();
+                if (session) {
+                    await handleLoggedIn(session);
+                } else {
+                    showLogin();
+                }
+
+                document.getElementById('login-form').addEventListener('submit', login);
+                document.getElementById('sidebar-logout')?.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    window.logout();
+                });
+            }
+
+            function showLogin() {
+                document.documentElement.classList.remove('has-stored-session');
+                document.getElementById('login-overlay').classList.remove('hidden');
+                document.getElementById('app-container').classList.remove('visible');
+                const btn = document.getElementById('login-btn');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = 'Sign In <i class="fa-solid fa-arrow-right" style="margin-left: 6px;"></i>';
+                }
+                if (typeof renderSavedAccounts === 'function') {
+                    renderSavedAccounts();
+                }
+            }
+
+            async function login(e) {
+                e.preventDefault();
+                const email = document.getElementById('login-email').value.trim();
+                const password = document.getElementById('login-password').value;
+                const btn = document.getElementById('login-btn');
+                const errEl = document.getElementById('login-error');
+
+                errEl.style.display = 'none';
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying...';
+
+                const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+                if (error) {
+                    errEl.textContent = error.message;
+                    errEl.style.display = 'block';
+                    btn.disabled = false;
+                    btn.innerHTML = 'Sign In <i class="fa-solid fa-arrow-right" style="margin-left: 6px;"></i>';
+                    return;
+                }
+                if (data.session) {
+                    await handleLoggedIn(data.session);
+                    const rememberMe = document.getElementById('remember-me')?.checked;
+                    if (rememberMe && typeof saveAccountCredentials === 'function') {
+                        const name = document.getElementById('sidebar-user-name')?.innerText || email.split('@')[0];
+                        const role = document.getElementById('sidebar-user-role')?.innerText || 'HOD';
+                        saveAccountCredentials(email, password, name, role);
+                    }
+                }
+            }
+
+            function getInitials(name) {
+                if (!name) return 'H';
+                return name.split(' ').filter(Boolean).map(s => s[0]).join('').toUpperCase().slice(0, 2) || 'H';
+            }
+
+            async function handleLoggedIn(session) {
+                currentSession = session;
+                currentUser = session.user;
+
+                let profile = null;
+                try {
+                    const { data: pAuth } = await supabase.from('profiles').select('id, full_name, email, phone, avatar_url, auth_user_id').eq('auth_user_id', currentUser.id).maybeSingle();
+                    profile = pAuth;
+                    if (!profile && currentUser.email) {
+                        const { data: pEmail } = await supabase.from('profiles').select('id, full_name, email, phone, avatar_url, auth_user_id').eq('email', currentUser.email).maybeSingle();
+                        if (pEmail) {
+                            profile = pEmail;
+                            if (!profile.auth_user_id) {
+                                try { await supabase.from('profiles').update({ auth_user_id: currentUser.id }).eq('id', profile.id); } catch(e) {}
+                            }
+                        }
+                    }
+                } catch(e) {
+                    console.warn('Error fetching profile:', e);
+                }
+                
+                let role = null;
+                let sysRoleVal = null;
+
+                // 1. Check RPC get_caller_context
+                try {
+                    const { data: ctx } = await supabase.rpc('get_caller_context', { p_auth_user_id: currentUser.id });
+                    if (ctx && ctx.role && ctx.role !== 'UNKNOWN') {
+                        role = ctx.role;
+                        sysRoleVal = ctx.role;
+                    }
+                } catch(e) {}
+
+                // 2. Direct query on system_roles
+                if (!role && profile) {
+                    try {
+                        const { data: sysRole } = await supabase.from('system_roles').select('role').eq('profile_id', profile.id).maybeSingle();
+                        if (sysRole && sysRole.role) {
+                            sysRoleVal = sysRole.role;
+                            role = sysRole.role;
+                        }
+                    } catch(e) {}
+                }
+
+                // 3. Query staff_admissions
+                if (profile) {
+                    try {
+                        const staffRes = await supabase
+                            .from('staff_admissions')
+                            .select('role, institute_id')
+                            .eq('profile_id', profile.id)
+                            .is('deleted_at', null)
+                            .order('created_at', { ascending: false })
+                            .limit(1);
+
+                        const staff = (staffRes.data && staffRes.data.length > 0) ? staffRes.data[0] : null;
+                        if (staff) {
+                            if (!sysRoleVal && staff.role) {
+                                role = staff.role;
+                            }
+                            if (staff.institute_id) {
+                                try {
+                                    localStorage.setItem('onecollege_institute_id', staff.institute_id);
+                                } catch(e) {}
+                            }
+                        }
+                    } catch(e) {
+                        console.warn('Error fetching staff admission record:', e);
+                    }
+                }
+
+                // 4. Fallback to auth metadata
+                if (!role) {
+                    const metaRole = currentUser?.user_metadata?.role || currentUser?.app_metadata?.role;
+                    if (metaRole) role = metaRole;
+                }
+
+                // 5. Fallback to email heuristic
+                if (!role) {
+                    const emailLower = (currentUser?.email || '').toLowerCase();
+                    if (emailLower.includes('superadmin') || emailLower.startsWith('super.') || emailLower.startsWith('super_')) {
+                        role = 'SUPERADMIN';
+                    } else if (emailLower.includes('principal')) {
+                        role = 'PRINCIPAL';
+                    } else if (emailLower.includes('hod')) {
+                        role = 'HOD';
+                    }
+                }
+
+                // 6. Fallback to saved accounts in localStorage
+                if (!role) {
+                    try {
+                        const savedAccounts = JSON.parse(localStorage.getItem('college_saved_accounts') || '[]');
+                        const matched = savedAccounts.find(a => (a.email || '').toLowerCase() === (currentUser?.email || '').toLowerCase());
+                        if (matched && matched.role && matched.role.toUpperCase() !== 'NO ROLE' && matched.role.toUpperCase() !== 'UNKNOWN') {
+                            role = matched.role;
+                        }
+                    } catch(e) {}
+                }
+
+                // 7. Final fallback for HOD Portal
+                if (!role || role.toUpperCase() === 'NO ROLE' || role.toUpperCase() === 'UNKNOWN') {
+                    role = 'HOD';
+                }
+
+                // Auto-heal system_roles record for SUPERADMIN
+                if (role === 'SUPERADMIN' && profile?.id) {
+                    try {
+                        await supabase.from('system_roles').upsert([{ profile_id: profile.id, role: 'SUPERADMIN' }], { onConflict: 'profile_id' });
+                    } catch(e) {}
+                }
+
+                // Robust role authorization check
+                const normRole = (role || '').trim().toUpperCase();
+                const isAuthorized = normRole === 'HOD' ||
+                                     normRole === 'SUPERADMIN' ||
+                                     normRole === 'PRINCIPAL' ||
+                                     normRole === 'DIRECTOR' ||
+                                     normRole === 'DEAN' ||
+                                     normRole === 'ADMIN' ||
+                                     normRole.includes('HOD') ||
+                                     normRole.includes('ADMIN');
+
+                if (!isAuthorized) {
+                    document.getElementById('login-error').textContent = `Access Denied: Your account role (${role}) is not authorized for the HOD Portal.`;
+                    document.getElementById('login-error').style.display = 'block';
+                    showLogin();
+                    return;
+                }
+
+                const displayName = profile?.full_name || currentUser.email.split('@')[0];
+                const initials = getInitials(displayName);
+
+                // Populate Sidebar
+                document.getElementById('sidebar-user-name').textContent = displayName;
+                document.getElementById('sidebar-avatar').textContent = initials;
+                document.getElementById('sidebar-user-role').textContent = role;
+
+                // Populate Topbar Header Trigger & Popup
+                const headerAvatar = document.getElementById('header-avatar');
+                if (headerAvatar) headerAvatar.textContent = initials;
+                const headerUserName = document.getElementById('header-user-name');
+                if (headerUserName) headerUserName.textContent = displayName;
+                const headerUserRole = document.getElementById('header-user-role');
+                if (headerUserRole) headerUserRole.textContent = role;
+
+                const popupAvatar = document.getElementById('popup-avatar');
+                if (popupAvatar) popupAvatar.textContent = initials;
+                const popupUserName = document.getElementById('popup-user-name');
+                if (popupUserName) popupUserName.textContent = displayName;
+                const popupUserRole = document.getElementById('popup-user-role');
+                if (popupUserRole) popupUserRole.textContent = role;
+                const popupUserEmail = document.getElementById('popup-user-email');
+                if (popupUserEmail) popupUserEmail.textContent = profile?.email || currentUser.email || 'N/A';
+                const popupAccessLevel = document.getElementById('popup-access-level');
+                if (popupAccessLevel) popupAccessLevel.textContent = (normRole === 'SUPERADMIN') ? 'Full System Control' : 'Department Authority';
+
+                // Populate Welcome Box
+                const welcomeName = document.getElementById('welcome-name');
+                if (welcomeName) welcomeName.textContent = displayName.split(' ')[0];
+
+                // Populate Profile Tab
+                const profName = document.getElementById('prof-name');
+                if (profName) profName.textContent = displayName;
+                const profAvatar = document.getElementById('prof-avatar');
+                if (profAvatar) profAvatar.textContent = initials;
+                const profRole = document.getElementById('prof-role');
+                if (profRole) profRole.textContent = role;
+                const profEmail = document.getElementById('prof-email');
+                if (profEmail) profEmail.textContent = profile?.email || currentUser.email || 'N/A';
+                const profPhone = document.getElementById('prof-phone');
+                if (profPhone) profPhone.textContent = profile?.phone || 'N/A';
+
+                // Update Saved Accounts profile record
+                if (typeof updateSavedAccountProfile === 'function') {
+                    updateSavedAccountProfile(session.user.email, displayName, role);
+                }
+
+                document.documentElement.classList.add('has-stored-session');
+                document.getElementById('login-overlay').classList.add('hidden');
+                document.getElementById('app-container').classList.add('visible');
+            }
+
+            // View Switcher (Dashboard / Profile)
+            window.switchView = function (viewId, element = null) {
+                document.querySelectorAll('.view-section').forEach(el => el.style.display = 'none');
+                const target = document.getElementById('view-' + viewId);
+                if (target) target.style.display = 'block';
+
+                const breadcrumb = document.getElementById('header-breadcrumb');
+                const title = document.getElementById('header-title');
+
+                if (viewId === 'home') {
+                    if (breadcrumb) breadcrumb.textContent = 'Dashboard';
+                    if (title) title.textContent = 'HOD Department Workspace';
+                } else if (viewId === 'profile') {
+                    if (breadcrumb) breadcrumb.textContent = 'My Profile';
+                    if (title) title.textContent = 'User Profile & Security';
+                }
+
+                if (element) {
+                    document.querySelectorAll('.sidebar-nav .nav-item').forEach(el => el.classList.remove('active'));
+                    element.classList.add('active');
+                }
+
+                if (window.innerWidth <= 1024) toggleMobileSidebar(false);
+            };
+
+            // Change Password Logic
+            window.handleChangePassword = async function () {
+                const nw = document.getElementById('cp-new').value;
+                const cf = document.getElementById('cp-confirm').value;
+                if (!nw || !cf) return alert('Please fill in all password fields.');
+                if (nw !== cf) return alert('Passwords do not match.');
+                if (nw.length < 6) return alert('Password must be at least 6 characters.');
+
+                const btn = document.getElementById('cp-btn');
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Updating...';
+
+                try {
+                    const { error } = await supabase.auth.updateUser({ password: nw });
+                    if (error) throw error;
+                    alert('Password updated successfully!');
+                    document.getElementById('cp-new').value = '';
+                    document.getElementById('cp-confirm').value = '';
+                } catch (e) {
+                    alert(e.message);
+                } finally {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Update Password';
+                }
+            };
+
+        })();
+    </script>
+    <script src="assets/js/logger.js?v=20261105_v22"></script>
+    <script src="assets/js/saved_accounts.js"></script>
+    <script src="assets/js/admin_switcher.js"></script>
+</body>
+
+</html>

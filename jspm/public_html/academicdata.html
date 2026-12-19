@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Academic Master — OneCollege 360 ERP</title>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/academic.css?v=20261105_v10">
+  <script>
+    window.handleLogout = window.logout = function() {
+      try {
+        document.documentElement.classList.add('auth-cleared');
+        document.documentElement.classList.remove('has-stored-session');
+      } catch(e) {}
+      try {
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && (key.includes('auth') || key.includes('token') || key.includes('supabase') || key.includes('onecollege') || key.includes('jspm'))) {
+            keysToRemove.push(key);
+          }
+        }
+        keysToRemove.forEach(k => localStorage.removeItem(k));
+        sessionStorage.clear();
+      } catch(e) {}
+      window.location.replace(window.location.pathname);
+    };
+    try {
+      if (localStorage.getItem('onecollege_auth_token') || localStorage.getItem('jspmapp_auth_token')) {
+        document.documentElement.classList.add('has-stored-session');
+      }
+    } catch(e) {}
+  </script>
+  <style>
+    html.has-stored-session:not(.auth-cleared) #login-screen { display: none !important; }
+    html.has-stored-session:not(.auth-cleared) #app { opacity: 1 !important; }
+  </style>
+</head>
+
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- LOGIN SCREEN                                               -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div id="login-screen" class="login-screen">
+    <div class="login-card">
+      <div class="login-logo"><i data-lucide="book-open"></i></div>
+      <div class="login-title">OneCollege 360 ERP</div>
+      <div class="login-sub">Sign in to manage academic master data</div>
+      <div id="login-error" class="login-error"></div>
+
+      <!-- MULTIPLE SAVED ACCOUNTS SECTION -->
+      <div id="saved-accounts-section" class="saved-accounts-section" style="display: none;">
+        <div class="saved-accounts-header">
+          <span class="saved-accounts-title"><i class="fa-solid fa-users" style="color: #2563eb;"></i> Choose Account</span>
+          <button type="button" class="saved-accounts-add-btn" onclick="addNewAccountMode()"><i class="fa-solid fa-plus"></i> Use another</button>
+        </div>
+        <div id="saved-accounts-list" class="saved-accounts-list"></div>
+      </div>
+
+      <form id="login-form">
+        <div class="field" style="margin-bottom:12px">
+          <label class="field-label">Email Address <span>*</span></label>
+          <input type="email" id="login-email" class="field-input" placeholder="admin@onecollege.com" required>
+        </div>
+        <div class="field" style="margin-bottom:14px">
+          <label class="field-label">Password <span>*</span></label>
+          <div style="position: relative;">
+            <input type="text" id="login-password" class="field-input" placeholder="••••••••" style="width: 100%; padding-right: 40px;" required>
+            <button type="button" aria-label="Toggle password visibility" onclick="const p = document.getElementById('login-password'); const i = this.querySelector('i'); if(p.type==='text'){p.type='password'; i.classList.remove('fa-eye-slash'); i.classList.add('fa-eye');}else{p.type='text'; i.classList.remove('fa-eye'); i.classList.add('fa-eye-slash');}" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #64748b; padding: 0;">
+              <i class="fa-solid fa-eye-slash"></i>
+            </button>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px; margin-bottom: 14px;">
+          <label style="display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 12px; font-weight: 500; color: #64748b; margin-bottom: 0; user-select: none;">
+            <input type="checkbox" id="remember-me" checked style="width: 15px; height: 15px; accent-color: #2563eb; cursor: pointer; margin: 0;">
+            <span>Remember login details</span>
+          </label>
+        </div>
+        <button type="submit" id="btn-login" class="btn btn-primary"
+          style="width:100%;height:40px;justify-content:center;font-size:14px;">
+          <i data-lucide="log-in"></i> Sign In
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- APP SHELL                                                  -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+  <div id="app" style="display:flex;width:100%;height:100vh;opacity:0;transition:opacity .4s;">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div class="brand-icon"><i data-lucide="book-open"></i></div>
+          <div>
+            <div class="brand-name">OneCollege 360 ERP</div>
+            <div class="brand-sub">Academic Master</div>
+          </div>
+        </div>
+        <div class="pro-badge">PRO</div>
+        <button id="sidebar-close-btn" class="sidebar-close-btn" type="button" aria-label="Close Menu">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="sidebar-section-label">Navigation</div>
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <div class="nav-item active" data-tab="dashboard"><i data-lucide="layout-dashboard"></i> Dashboard</div>
+        <div class="nav-item only-superadmin" data-tab="institutes"><i data-lucide="building-2"></i> Institutes</div>
+        <div class="nav-item only-superadmin" data-tab="academic_years"><i data-lucide="calendar-days"></i> Academic
+          Years</div>
+        <div class="nav-item" data-tab="departments"><i data-lucide="layers"></i> Departments</div>
+        <div class="nav-item" data-tab="classes"><i data-lucide="users"></i> Classes</div>
+        <div class="nav-item" data-tab="semesters"><i data-lucide="layout-list"></i> Semesters</div>
+        <div class="nav-item" data-tab="batches"><i data-lucide="layout-grid"></i> Batches</div>
+        <div class="nav-item" data-tab="subjects"><i data-lucide="book"></i> Subjects</div>
+        <div class="nav-item" data-tab="syllabus_units"><i data-lucide="list-checks"></i> Syllabus Units</div>
+        <div class="nav-item" data-tab="syllabus_topics"><i data-lucide="list-todo"></i> Syllabus Topics</div>
+      </nav>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main">
+
+      <!-- TOPBAR -->
+      <div class="topbar">
+        <div class="topbar-left" style="flex-direction:row;align-items:center;gap:10px;display:flex;">
+          <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Toggle Menu">
+            <i data-lucide="menu"></i>
+          </button>
+          <div>
+            <div class="topbar-title" id="page-title">Dashboard</div>
+            <div class="topbar-sub" id="page-sub">Overview and quick actions</div>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <!-- Admin Portals Switcher -->
+          <div class="admin-switcher-mount" style="margin-right:8px;"></div>
+          <div class="status-pill">
+            <div class="status-dot"></div> Live
+          </div>
+
+          <!-- Profile Dropdown Container -->
+          <div class="profile-dropdown-container" id="profile-dropdown-container">
+            <button type="button" class="topbar-profile-trigger" id="topbar-profile-trigger" aria-haspopup="true" aria-expanded="false" onclick="toggleProfilePopup(event)">
+              <div class="header-avatar" id="header-avatar">U</div>
+              <div class="header-user-info">
+                <span class="header-user-name" id="display-name">Loading...</span>
+                <span class="header-user-role" id="display-role">Role</span>
+              </div>
+              <i class="fa-solid fa-chevron-down header-chevron" id="header-profile-chevron"></i>
+            </button>
+
+            <!-- Profile Popup Card -->
+            <div class="profile-popup-card" id="profile-popup-card">
+              <div class="popup-card-header">
+                <div class="popup-card-avatar" id="popup-avatar">U</div>
+                <div class="popup-card-user">
+                  <div class="popup-name" id="popup-user-name">Loading...</div>
+                  <span class="popup-role-badge" id="popup-user-role">Super Admin</span>
+                  <div class="popup-email" id="popup-user-email">admin@college.edu</div>
+                </div>
+              </div>
+
+              <div class="popup-card-divider"></div>
+
+              <div class="popup-card-meta">
+                <div class="popup-meta-item">
+                  <span class="meta-label"><i class="fa-solid fa-shield-halved"></i> Role Scope</span>
+                  <span class="meta-value" id="popup-access-level">Academic Master</span>
+                </div>
+                <div class="popup-meta-item">
+                  <span class="meta-label"><i class="fa-solid fa-circle-check"></i> Session</span>
+                  <span class="meta-value" style="color: #10b981; font-weight: 600;"><i class="fa-solid fa-circle" style="font-size: 7px; margin-right: 4px;"></i> Active</span>
+                </div>
+              </div>
+
+              <div class="popup-card-divider"></div>
+
+              <div class="popup-card-actions">
+                <button type="button" class="popup-logout-btn" id="topbar-logout-btn" onclick="handleLogout()">
+                  <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                  <span>Log Out</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILTER BAR (dynamic, stable) -->
+      <div class="filter-bar" id="filter-bar">
+        <!-- Filter groups will be injected here once, then hidden/shown -->
+      </div>
+      <div class="filter-bar" id="fixed-institute-label" style="display:none;"></div>
+
+      <!-- CONTENT -->
+      <div class="content">
+
+        <!-- Dashboard View (active by default) -->
+        <div id="view-dashboard" style="display:flex; flex-direction:column; width:100%;">
+            <div class="dashboard-header">
+              <h2>Academic Hierarchy Overview</h2>
+              <p>Select an institute and academic year to view detailed counts.</p>
+            </div>
+            <div class="stat-grid">
+              <div class="stat-card">
+                <div class="stat-icon" style="background: #fef3c7; color: #d97706;"><i data-lucide="layers"></i></div>
+                <div class="stat-info">
+                  <div class="stat-label">Departments</div>
+                  <div class="stat-value" id="stat-departments">-</div>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" style="background: #e0e7ff; color: #4338ca;"><i data-lucide="users"></i></div>
+                <div class="stat-info">
+                  <div class="stat-label">Classes</div>
+                  <div class="stat-value" id="stat-classes">-</div>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" style="background: #dcfce7; color: #15803d;"><i data-lucide="layout-list"></i></div>
+                <div class="stat-info">
+                  <div class="stat-label">Semesters</div>
+                  <div class="stat-value" id="stat-semesters">-</div>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" style="background: #f3e8ff; color: #7e22ce;"><i data-lucide="book"></i></div>
+                <div class="stat-info">
+                  <div class="stat-label">Subjects</div>
+                  <div class="stat-value" id="stat-subjects">-</div>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" style="background: #ffedd5; color: #c2410c;"><i data-lucide="layout-grid"></i></div>
+                <div class="stat-info">
+                  <div class="stat-label">Batches</div>
+                  <div class="stat-value" id="stat-batches">-</div>
+                </div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-icon" style="background: #e0f2fe; color: #0369a1;"><i data-lucide="list-checks"></i></div>
+                <div class="stat-info">
+                  <div class="stat-label">Syllabus Units</div>
+                  <div class="stat-value" id="stat-syllabus">-</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        <!-- Table Card (hidden initially, shown only for master data tabs) -->
+        <div id="table-card" class="table-card" style="display:none;">
+
+          <!-- TOOLBAR -->
+          <div class="table-toolbar">
+            <div class="search-wrap">
+              <i data-lucide="search"></i>
+              <input type="text" id="search-input" class="search-input" placeholder="Search records…">
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;margin-right:8px;color:var(--text-muted)">
+                <input type="checkbox" id="toggle-deleted"> View Trash
+              </label>
+              <button class="btn btn-outline" id="btn-refresh">
+                <i data-lucide="refresh-cw"></i> Refresh
+              </button>
+              <button class="btn" id="btn-bulk-syllabus" onclick="openBulkMultiUnitModal()" style="display:none; background: linear-gradient(135deg, #4f46e5, #7c3aed); color: white; border: none; font-weight: 700; box-shadow: 0 2px 8px rgba(79,70,229,0.25);">
+                <i data-lucide="sparkles"></i> <span>Bulk Syllabus Builder</span>
+              </button>
+              <button class="btn btn-primary" id="btn-add">
+                <i data-lucide="plus"></i> Add New
+              </button>
+            </div>
+          </div>
+
+          <div id="topics-unit-banner" style="display:none; margin-bottom: 12px;"></div>
+
+          <!-- TABLE -->
+          <div class="table-wrap">
+            <table>
+              <thead id="tbl-head"></thead>
+              <tbody id="tbl-body"></tbody>
+            </table>
+            <div id="empty-state" class="empty-state" style="display:none;">
+              <div class="empty-icon"><i data-lucide="inbox"></i></div>
+              <div class="empty-title">No records found</div>
+              <div class="empty-sub">Try adjusting your filters or add a new record.</div>
+            </div>
+          </div>
+
+          <!-- PAGINATION -->
+          <div class="pagination" id="pagination" style="display:none;">
+            <div class="pagination-info" id="pg-info">Showing 0 records</div>
+            <div class="pagination-controls">
+              <button class="page-btn" id="btn-prev" disabled><i data-lucide="chevron-left"></i></button>
+              <div id="pg-pages" style="display:flex;gap:4px;"></div>
+              <button class="page-btn" id="btn-next" disabled><i data-lucide="chevron-right"></i></button>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- MODAL BACKDROP                                             -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="modal-backdrop" id="backdrop"></div>
+
+  <!-- CREATE MODAL -->
+  <div class="modal" id="create-modal">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <div class="modal-header-icon"><i data-lucide="plus-circle"></i></div>
+        <div class="modal-title-wrap">
+          <div class="modal-title" id="modal-title">Add New Record</div>
+        </div>
+        <div id="modal-header-csv" class="modal-header-csv-actions"></div>
+        <button class="modal-close" id="modal-close"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="modal-cancel">Cancel</button>
+        <button class="btn btn-primary" id="modal-submit"><i data-lucide="save"></i> Save Record</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EDIT MODAL -->
+  <div class="modal" id="edit-modal">
+    <div class="modal-box wide">
+      <div class="modal-header">
+        <div class="modal-header-icon"><i data-lucide="pencil"></i></div>
+        <div class="modal-title-wrap">
+          <div class="modal-title">Edit Record</div>
+          <div class="modal-sub">Update the fields and save your changes</div>
+        </div>
+        <button class="modal-close" id="edit-close"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" id="edit-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" id="edit-cancel">Cancel</button>
+        <button class="btn btn-primary" id="edit-submit"><i data-lucide="save"></i> Update Record</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE MODAL -->
+  <div class="modal" id="delete-modal">
+    <div class="modal-box delete-modal-box">
+      <div class="modal-body" style="text-align:center;padding:28px 24px 20px;">
+        <div class="delete-icon-wrap"><i data-lucide="trash-2"></i></div>
+        <div style="font-size:17px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">Delete Record?</div>
+        <div style="font-size:13px;color:var(--text-muted);line-height:1.6;">This action cannot be undone. The record
+          will be soft-deleted and can be restored by an admin.</div>
+        <div id="delete-impact-container" style="display: none; margin-top: 14px; text-align: left;"></div>
+      </div>
+      <div class="modal-footer" style="justify-content:center;gap:12px;">
+        <button class="btn btn-outline" id="delete-cancel" style="min-width:100px;">Cancel</button>
+        <button class="btn btn-danger-solid" id="delete-confirm" style="min-width:120px;"><i data-lucide="trash-2"></i>
+          Yes, Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESTORE MODAL -->
+  <div class="modal" id="restore-modal">
+    <div class="modal-box delete-modal-box">
+      <div class="modal-body" style="text-align:center;padding:28px 24px 20px;">
+        <div class="delete-icon-wrap" style="background:#dcfce7;color:#16a34a"><i data-lucide="rotate-ccw"></i></div>
+        <div style="font-size:17px;font-weight:700;color:var(--text-primary);margin-bottom:8px;">Restore Record?</div>
+        <div style="font-size:13px;color:var(--text-muted);line-height:1.6;">This record will be restored and become active again across the system.</div>
+      </div>
+      <div class="modal-footer" style="justify-content:center;gap:12px;">
+        <button class="btn btn-outline" id="restore-cancel" style="min-width:100px;">Cancel</button>
+        <button class="btn btn-primary" id="restore-confirm" style="min-width:120px;"><i data-lucide="rotate-ccw"></i>
+          Yes, Restore</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOPICS MANAGER MODAL (1.1, 1.2, 1.3...) -->
+  <div class="modal" id="topics-modal">
+    <div class="modal-box wide" style="border-radius:22px; padding:0;">
+      <div class="modal-header" style="padding:18px 28px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#ffffff; border-radius:22px 22px 0 0;">
+        <div style="display:flex; align-items:center; gap:14px;">
+          <div style="width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg, #eff6ff, #dbeafe); color:#2563eb; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(37,99,235,0.15);">
+            <i data-lucide="list-checks" style="width:22px; height:22px;"></i>
+          </div>
+          <div>
+            <div class="modal-title" id="topics-modal-title" style="margin:0; font-size:17px; font-weight:800; color:#0f172a;">Unit Topics Breakdown</div>
+            <div id="topics-modal-sub" style="font-size:12.5px; color:#64748b; margin-top:2px;">Detailed subtopics (1.1, 1.2...) & syllabus completion &bull; <span style="background:#eff6ff;color:#2563eb;padding:1px 6px;border-radius:4px;font-weight:700;">Max Limit: 10 Topics / Unit</span></div>
+          </div>
+        </div>
+        <button class="modal-close" onclick="closeModal('topics-modal')" title="Close">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+
+      <div class="modal-body" id="topics-modal-body" style="padding:24px 28px; flex:1; overflow-y:auto; background:#ffffff;">
+        <!-- Loaded dynamically -->
+      </div>
+
+      <div class="modal-footer" style="padding:16px 28px; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border-radius:0 0 22px 22px;">
+        <div id="topics-summary-badge" style="font-size:13px; font-weight:700; color:#1e40af;">
+          0 / 0 Topics Completed (0%)
+        </div>
+        <button class="btn btn-outline" onclick="closeModal('topics-modal')" style="min-width:100px; font-weight:700;">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BULK MULTI-UNIT SYLLABUS BUILDER MODAL -->
+  <div class="modal" id="bulk-syllabus-modal">
+    <div class="modal-box wide" style="border-radius:22px; padding:0;">
+      <div class="modal-header" style="padding:16px 28px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#ffffff; border-radius:22px 22px 0 0; gap:16px;">
+        <!-- Left: Icon, Title & Single Subject Subtitle -->
+        <div style="display:flex; align-items:center; gap:14px; min-width:0;">
+          <div style="width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg, #4f46e5, #7c3aed); color:white; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(79,70,229,0.3); flex-shrink:0;">
+            <i data-lucide="sparkles" style="width:22px; height:22px;"></i>
+          </div>
+          <div style="min-width:0;">
+            <div class="modal-title" style="margin:0; font-size:17.5px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              Bulk Multi-Unit Syllabus Builder
+            </div>
+            <div id="bulk-syllabus-modal-sub" style="font-size:12.5px; color:#64748b; margin-top:3px; display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+              <span id="bulk-subject-name-tag" style="background:#e0e7ff; color:#3730a3; padding:2px 8px; border-radius:6px; font-weight:800; font-size:12px;">Subject</span>
+              <span style="color:#64748b;">&bull; Max 10 topics/unit &bull; Zero duplicates</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Mode Selector Tabs & Close Button -->
+        <div style="display:flex; align-items:center; gap:12px; flex-shrink:0;">
+          <div style="display:flex; gap:4px; background:#f1f5f9; padding:4px; border-radius:10px; border:1px solid #e2e8f0;">
+            <button type="button" id="bulk-tab-matrix-btn" onclick="switchBulkSyllabusTab('matrix')" style="border: none; background: white; color: #1e293b; font-weight: 700; font-size: 12px; padding: 6px 14px; border-radius: 7px; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.06); display: flex; align-items: center; gap: 6px; transition: all 0.15s ease;">
+              <i data-lucide="sliders-horizontal" style="width: 14px; height: 14px;"></i> <span>Visual Topics Matrix</span>
+            </button>
+            <button type="button" id="bulk-tab-paste-btn" onclick="switchBulkSyllabusTab('paste')" style="border: none; background: transparent; color: #64748b; font-weight: 700; font-size: 12px; padding: 6px 14px; border-radius: 7px; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.15s ease;">
+              <i data-lucide="file-text" style="width: 14px; height: 14px;"></i> <span>Smart Paste (PDF/Word)</span>
+            </button>
+          </div>
+
+          <button class="modal-close" onclick="closeModal('bulk-syllabus-modal')" title="Close" style="margin:0;">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body" id="bulk-syllabus-modal-body" style="padding:22px 28px; flex:1; overflow-y:auto; background:#ffffff;">
+        <!-- Dynamic Content (Matrix or Paste) -->
+      </div>
+
+      <div class="modal-footer" style="padding:16px 28px; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border-radius:0 0 22px 22px; flex-wrap:wrap; gap:10px;">
+        <div id="bulk-syllabus-summary-badge" style="font-size:13px; font-weight:700; color:#1e40af;">
+          0 new topics will be created
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-outline" onclick="closeModal('bulk-syllabus-modal')" style="min-width:90px; font-weight:700;">Cancel</button>
+          <button class="btn btn-primary" id="btn-submit-bulk-syllabus" onclick="submitBulkMultiUnitSyllabus()" style="min-width:120px; background: linear-gradient(135deg, #4f46e5, #7c3aed); border: none; font-weight: 800; padding: 10px 24px; font-size: 13px;">
+            <i data-lucide="save"></i> <span>Save</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BULK SEMESTER UNIT BUILDER MODAL -->
+  <div class="modal" id="bulk-unit-modal">
+    <div class="modal-box wide" style="border-radius:22px; padding:0;">
+      <div class="modal-header" style="padding:16px 28px; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#ffffff; border-radius:22px 22px 0 0; gap:16px;">
+        <!-- Left: Icon, Title & Semester Subtitle -->
+        <div style="display:flex; align-items:center; gap:14px; min-width:0;">
+          <div style="width:42px; height:42px; border-radius:12px; background:linear-gradient(135deg, #0284c7, #4f46e5); color:white; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 14px rgba(2,132,199,0.3); flex-shrink:0;">
+            <i data-lucide="layers" style="width:22px; height:22px;"></i>
+          </div>
+          <div style="min-width:0;">
+            <div class="modal-title" style="margin:0; font-size:17.5px; font-weight:800; color:#0f172a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              Bulk Semester Unit Builder
+            </div>
+            <div id="bulk-unit-modal-sub" style="font-size:12.5px; color:#64748b; margin-top:3px; display:flex; align-items:center; flex-wrap:wrap; gap:6px;">
+              <span id="bulk-unit-semester-tag" style="background:#e0e7ff; color:#3730a3; padding:2px 8px; border-radius:6px; font-weight:800; font-size:12px;">Semester</span>
+              <span style="color:#64748b;">&bull; Multi-Subject Units &bull; Zero duplicates</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Close Button -->
+        <div style="display:flex; align-items:center; gap:12px; flex-shrink:0;">
+          <button class="modal-close" onclick="closeModal('bulk-unit-modal')" title="Close" style="margin:0;">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body" id="bulk-unit-modal-body" style="padding:22px 28px; flex:1; overflow-y:auto; background:#ffffff;">
+        <!-- Dynamic Content: Subject Cards with + and - steppers -->
+      </div>
+
+      <div class="modal-footer" style="padding:16px 28px; border-top:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; background:#f8fafc; border-radius:0 0 22px 22px; flex-wrap:wrap; gap:10px;">
+        <div id="bulk-unit-summary-badge" style="font-size:13px; font-weight:700; color:#1e40af;">
+          0 new units will be created
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-outline" onclick="closeModal('bulk-unit-modal')" style="min-width:90px; font-weight:700;">Cancel</button>
+          <button class="btn btn-primary" id="btn-submit-bulk-units" onclick="submitBulkSemesterUnits()" style="min-width:120px; background: linear-gradient(135deg, #0284c7, #4f46e5); border: none; font-weight: 800; padding: 10px 24px; font-size: 13px;">
+            <i data-lucide="save"></i> <span>Save</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="assets/js/logger.js?v=20261105_v22"></script>
+  <script src="assets/js/academic.js?v=20261112_v9"></script>
+  <script src="assets/js/admin_switcher.js"></script>
+</body>
+
+</html>

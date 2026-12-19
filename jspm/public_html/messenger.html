@@ -1,0 +1,3659 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messenger - Absentee List</title>
+    <link rel="icon" href="data:,">
+    <!-- Fonts & Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@500;600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        :root {
+            --accent: #4f46e5;
+            --accent-2: #7c3aed;
+            --primary-grad: linear-gradient(135deg, #4f46e5, #7c3aed);
+            --bg: #f4f5f7;
+            --surface: #ffffff;
+            --ink: #0f172a;
+            --sub: #475569;
+            --muted: #94a3b8;
+            --border: #e5e7eb;
+            --border-strong: #d1d5db;
+            --success: #10b981;
+            --success-soft: #ecfdf5;
+            --danger: #ef4444;
+            --danger-soft: #fef2f2;
+            --warning: #f59e0b;
+            --warning-soft: #fffbeb;
+            --wa: #25d366;
+            --wa-deep: #128c4b;
+            --wa-soft: #e7fbf0;
+            --radius: 16px;
+            --radius-sm: 10px;
+            --shadow-sm: 0 1px 2px rgba(16, 24, 40, .05);
+            --shadow: 0 1px 3px rgba(16, 24, 40, .05), 0 12px 28px -16px rgba(16, 24, 40, .12);
+            --shadow-lg: 0 24px 60px -20px rgba(15, 23, 42, .35);
+            --shadow-brand: 0 8px 20px -8px rgba(79, 70, 229, .5);
+            --shadow-wa: 0 8px 20px -8px rgba(37, 211, 102, .5);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        ::selection {
+            background: rgba(79, 70, 229, .15);
+        }
+
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 20px;
+            border: 3px solid transparent;
+            background-clip: content-box;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+            background-clip: content-box;
+            border: 3px solid transparent;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            background-image: radial-gradient(circle at 100% 0%, rgba(124, 58, 237, .06), transparent 30%);
+            color: var(--ink);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button,
+        input,
+        select {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .lucide {
+            width: 18px;
+            height: 18px;
+        }
+
+        svg.lucide-spin,
+        .lucide-spin {
+            animation: spin 1s linear infinite;
+        }
+
+        .lucide-loader {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ===== AUTH ===== */
+        .login-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg);
+            background-image:
+                radial-gradient(circle at 15% 20%, rgba(79, 70, 229, .12), transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(124, 58, 237, .12), transparent 40%);
+            padding: 24px;
+            transition: opacity .4s ease;
+        }
+
+        .login-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .login-card {
+            background: rgba(255, 255, 255, .95);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 2.6rem 2.4rem;
+            box-shadow: var(--shadow-lg);
+            width: 100%;
+            max-width: 420px;
+            animation: popIn .35s ease;
+        }
+
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px) scale(.98);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .brand-mark {
+            width: 54px;
+            height: 54px;
+            margin: 0 auto 1.1rem;
+            border-radius: 15px;
+            background: var(--primary-grad);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            box-shadow: var(--shadow-brand);
+        }
+
+        .brand-mark .lucide {
+            width: 26px;
+            height: 26px;
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .login-header h2 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: -.3px;
+        }
+
+        .login-header p {
+            color: var(--muted);
+            font-size: .85rem;
+            margin-top: 6px;
+        }
+
+        .err-box {
+            background: var(--danger-soft);
+            color: var(--danger);
+            padding: 11px 14px;
+            border-radius: var(--radius-sm);
+            font-size: .82rem;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        /* ===== FORMS ===== */
+        .form-group {
+            margin-bottom: 1.1rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: .72rem;
+            font-weight: 700;
+            letter-spacing: .05em;
+            color: var(--sub);
+            margin-bottom: .45rem;
+            text-transform: uppercase;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: .78rem 1rem;
+            border: 1px solid var(--border);
+            background: #fff;
+            border-radius: var(--radius-sm);
+            font-size: .9rem;
+            font-weight: 500;
+            color: var(--ink);
+            outline: none;
+            transition: all .18s ease;
+            appearance: none;
+        }
+
+        select.form-control {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right .85rem center;
+            padding-right: 2.3rem;
+        }
+
+        .form-control:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, .12);
+        }
+
+        .form-control::placeholder {
+            color: var(--muted);
+        }
+
+        .pwd-wrap {
+            position: relative;
+        }
+
+        .pwd-wrap .form-control {
+            padding-right: 2.9rem;
+        }
+
+        .pwd-toggle {
+            position: absolute;
+            right: .45rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 34px;
+            height: 34px;
+            border: none;
+            background: transparent;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: var(--muted);
+            transition: all .16s ease;
+        }
+
+        .pwd-toggle:hover {
+            background: var(--surface-soft, #f1f5f9);
+            color: var(--accent);
+        }
+
+        .pwd-toggle .lucide {
+            width: 17px;
+            height: 17px;
+        }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .5rem;
+            padding: .74rem 1.3rem;
+            border-radius: var(--radius-sm);
+            font-weight: 700;
+            font-size: .88rem;
+            cursor: pointer;
+            transition: all .18s ease;
+            border: none;
+            white-space: nowrap;
+        }
+
+        .btn:active {
+            transform: translateY(1px) scale(.99);
+        }
+
+        .btn-primary {
+            background: var(--primary-grad);
+            color: #fff;
+            box-shadow: var(--shadow-brand);
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 26px -8px rgba(79, 70, 229, .6);
+            filter: brightness(1.04);
+        }
+
+        .btn-wa {
+            background: linear-gradient(135deg, #25d366, #0fae72);
+            color: #fff;
+            box-shadow: var(--shadow-wa);
+        }
+
+        .btn-wa:hover:not(:disabled) {
+            transform: translateY(-1px);
+            box-shadow: 0 12px 26px -8px rgba(37, 211, 102, .6);
+            filter: brightness(1.04);
+        }
+
+        .btn-outline {
+            background: #fff;
+            border: 1px solid var(--border-strong);
+            color: var(--sub);
+        }
+
+        .btn-outline:hover:not(:disabled) {
+            border-color: var(--accent);
+            color: var(--accent);
+            background: #f8f9ff;
+        }
+
+        .btn:disabled {
+            opacity: .55;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-block {
+            width: 100%;
+            padding: .88rem;
+            font-size: .93rem;
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            flex-shrink: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: all .16s ease;
+        }
+
+        .icon-btn.wa {
+            background: var(--wa-soft);
+            color: var(--wa-deep);
+        }
+
+        .icon-btn.wa:hover {
+            background: var(--wa);
+            color: #fff;
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-wa);
+        }
+
+        /* ===== LAYOUT ===== */
+        #app-container {
+            display: none;
+            width: 100%;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 268px;
+            background: linear-gradient(180deg, #0f172a 0%, #1e293b 100%);
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+            flex-shrink: 0;
+            box-shadow: 8px 0 30px -12px rgba(15, 23, 42, .5);
+        }
+
+        .brand {
+            padding: 1.35rem 1.25rem;
+            margin-bottom: .6rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(255, 255, 255, .07);
+        }
+
+        .brand .brand-lockup {
+            display: flex;
+            align-items: center;
+            gap: .7rem;
+        }
+
+        .brand .brand-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: var(--primary-grad);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            box-shadow: 0 6px 16px rgba(99, 102, 241, .45);
+        }
+
+        .brand .brand-logo .lucide {
+            width: 20px;
+            height: 20px;
+        }
+
+        .brand .brand-name {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.15;
+        }
+
+        .brand .brand-name b {
+            font-family: 'Inter', sans-serif;
+            font-size: .98rem;
+            font-weight: 800;
+            color: #f1f5f9;
+            letter-spacing: -.2px;
+        }
+
+        .brand .brand-name small {
+            font-size: .62rem;
+            font-weight: 700;
+            letter-spacing: .14em;
+            text-transform: uppercase;
+            color: #64748b;
+        }
+
+        .pro-badge {
+            font-size: .55rem;
+            font-weight: 800;
+            letter-spacing: .12em;
+            color: #fff;
+            background: linear-gradient(135deg, #25d366, #0ea5e9);
+            padding: 3px 7px;
+            border-radius: 6px;
+            text-transform: uppercase;
+            box-shadow: 0 4px 12px rgba(37, 211, 102, .35);
+        }
+
+        .sidebar-close-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            color: #94a3b8;
+            padding: .35rem;
+            border-radius: var(--radius-sm);
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sidebar-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, .5);
+            backdrop-filter: blur(3px);
+            z-index: 999;
+            display: none;
+            opacity: 0;
+            transition: opacity .3s ease;
+        }
+
+        .sidebar-backdrop.active {
+            display: block;
+            opacity: 1;
+        }
+
+        .nav-list {
+            flex: 1;
+            padding: .4rem .85rem 2rem;
+            overflow-y: auto;
+        }
+
+        .nav-section {
+            font-size: .6rem;
+            text-transform: uppercase;
+            letter-spacing: .16em;
+            color: #64748b;
+            padding: 1.1rem .55rem .45rem;
+            font-weight: 800;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: .8rem;
+            padding: .68rem .8rem;
+            border-radius: 10px;
+            color: #cbd5e1;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: .88rem;
+            cursor: pointer;
+            transition: all .16s ease;
+            position: relative;
+            user-select: none;
+            margin-bottom: 2px;
+        }
+
+        .nav-item .lucide {
+            width: 17px;
+            height: 17px;
+            opacity: .85;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, .06);
+            color: #fff;
+        }
+
+        .nav-item.active {
+            background: linear-gradient(90deg, rgba(99, 102, 241, .28), rgba(99, 102, 241, .08));
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .nav-item.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 20%;
+            bottom: 20%;
+            width: 3px;
+            border-radius: 0 3px 3px 0;
+            background: #818cf8;
+        }
+
+        .nav-item.active .lucide {
+            opacity: 1;
+            color: #a5b4fc;
+        }
+
+        .nav-item.danger {
+            color: #fca5a5;
+        }
+
+        .nav-item.danger:hover {
+            background: rgba(239, 68, 68, .12);
+            color: #fecaca;
+        }
+
+        /* ============ PROFILE DROPDOWN & POPUP ============ */
+        .profile-dropdown-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .topbar-profile-trigger {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            padding: 4px 14px 4px 5px;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: var(--shadow-sm);
+            font-family: inherit;
+            outline: none;
+        }
+
+        .topbar-profile-trigger:hover {
+            border-color: var(--accent);
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .topbar-profile-trigger.active,
+        .topbar-profile-trigger[aria-expanded="true"] {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+        }
+
+        .header-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            font-family: 'Outfit', sans-serif;
+            flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+        }
+
+        .header-user-info {
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+            line-height: 1.25;
+        }
+
+        .header-user-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--ink);
+            font-family: 'Outfit', sans-serif;
+            white-space: nowrap;
+        }
+
+        .header-user-role {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--muted);
+            white-space: nowrap;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .header-chevron {
+            font-size: 11px;
+            color: var(--muted);
+            margin-left: 2px;
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s;
+        }
+
+        .topbar-profile-trigger.active .header-chevron,
+        .topbar-profile-trigger[aria-expanded="true"] .header-chevron {
+            transform: rotate(180deg);
+            color: var(--accent);
+        }
+
+        /* Profile Popup Card */
+        .profile-popup-card {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            width: 290px;
+            background: #ffffff;
+            border-radius: 18px;
+            border: 1px solid rgba(226, 232, 240, 0.95);
+            box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.03);
+            padding: 18px;
+            z-index: 1000;
+            display: none;
+            opacity: 0;
+            transform: translateY(-8px) scale(0.97);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .profile-popup-card.open {
+            display: block;
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            animation: popupSlideDown 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes popupSlideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-8px) scale(0.97);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .popup-card-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .popup-card-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: #fff;
+            font-size: 16px;
+            font-weight: 800;
+            font-family: 'Outfit', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+            flex-shrink: 0;
+        }
+
+        .popup-card-user {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .popup-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--ink);
+            font-family: 'Outfit', sans-serif;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 2px;
+        }
+
+        .popup-role-badge {
+            display: inline-block;
+            align-self: flex-start;
+            font-size: 9.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: rgba(79, 70, 229, 0.12);
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+
+        .popup-email {
+            font-size: 11.5px;
+            color: var(--sub);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .popup-card-divider {
+            height: 1px;
+            background: #f1f5f9;
+            margin: 14px -18px;
+        }
+
+        .popup-card-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .popup-meta-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .popup-meta-item .meta-label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12px;
+            color: var(--sub);
+            font-weight: 500;
+        }
+
+        .popup-meta-item .meta-label i {
+            font-size: 11px;
+            color: var(--muted);
+            width: 14px;
+            text-align: center;
+        }
+
+        .popup-meta-item .meta-value {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .popup-card-actions {
+            margin-top: 2px;
+        }
+
+        .popup-logout-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border-radius: 11px;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            background: rgba(239, 68, 68, 0.05);
+            color: var(--danger);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            font-family: inherit;
+        }
+
+        .popup-logout-btn:hover {
+            background: var(--danger);
+            color: #ffffff;
+            border-color: var(--danger);
+            box-shadow: 0 4px 14px rgba(239, 68, 68, 0.28);
+            transform: translateY(-1px);
+        }
+
+        .popup-logout-btn:active {
+            transform: translateY(0);
+        }
+
+        @media (max-width: 680px) {
+            .header-user-info, .header-chevron {
+                display: none;
+            }
+            .topbar-profile-trigger {
+                padding: 4px;
+                background: transparent;
+                border: none;
+                box-shadow: none;
+            }
+            .profile-popup-card {
+                right: 0;
+                width: 270px;
+            }
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .topbar {
+            height: 72px;
+            padding: 0 1.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, .82);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+            z-index: 5;
+            gap: 1rem;
+        }
+
+        .topbar-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: -.3px;
+            color: var(--ink);
+        }
+
+        .topbar-breadcrumb {
+            font-size: .7rem;
+            font-weight: 600;
+            color: var(--muted);
+            letter-spacing: .02em;
+            margin-top: 2px;
+        }
+
+        .mobile-menu-btn {
+            display: none;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: .5rem;
+            cursor: pointer;
+            color: var(--ink);
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .role-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: .45rem;
+            font-size: .74rem;
+            font-weight: 700;
+            color: #0f766e;
+            background: var(--success-soft);
+            padding: .4rem .85rem;
+            border-radius: 20px;
+            border: 1px solid rgba(16, 185, 129, .25);
+        }
+
+        .role-pill .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, .5);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            70% {
+                box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+            }
+        }
+
+        .content-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.6rem 1.75rem;
+        }
+
+        /* ===== CARD ===== */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 1.4rem;
+            overflow: hidden;
+        }
+
+        .card-head {
+            padding: 1.1rem 1.35rem;
+            display: flex;
+            align-items: center;
+            gap: .8rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-head .ch-ico {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: #eef2ff;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .card-head .ch-ico .lucide {
+            width: 18px;
+            height: 18px;
+        }
+
+        .card-head .ch-title {
+            font-size: .95rem;
+            font-weight: 800;
+            letter-spacing: -.2px;
+            line-height: 1.2;
+        }
+
+        .card-head .ch-sub {
+            font-size: .74rem;
+            color: var(--muted);
+            font-weight: 500;
+            margin-top: 2px;
+        }
+
+        .card-body {
+            padding: 1.25rem 1.35rem;
+        }
+
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.15rem;
+        }
+
+        .action-bar {
+            display: flex;
+            justify-content: flex-end;
+            gap: .7rem;
+            margin-top: 1.3rem;
+            padding-top: 1.3rem;
+            border-top: 1px dashed var(--border);
+            flex-wrap: wrap;
+        }
+
+        /* ===== SUMMARY STATS ===== */
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.4rem;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1.1rem 1.2rem;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            align-items: center;
+            gap: .9rem;
+            transition: transform .16s ease, box-shadow .16s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .stat-card .sc-ico {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .stat-card .sc-ico .lucide {
+            width: 20px;
+            height: 20px;
+        }
+
+        .stat-card .sc-val {
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -.5px;
+            line-height: 1;
+        }
+
+        .stat-card .sc-lab {
+            font-size: .72rem;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            margin-top: 5px;
+        }
+
+        .stat-card.total .sc-ico {
+            background: #eef2ff;
+            color: var(--accent);
+        }
+
+        .stat-card.sent .sc-ico {
+            background: var(--success-soft);
+            color: var(--success);
+        }
+
+        .stat-card.failed .sc-ico {
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        .stat-card.pending .sc-ico {
+            background: var(--warning-soft);
+            color: var(--warning);
+        }
+
+        /* ===== TABLE ===== */
+        .table-container {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+
+        .result-head {
+            padding: 1.1rem 1.35rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .result-head .rh-title {
+            font-size: .95rem;
+            font-weight: 800;
+            letter-spacing: -.2px;
+            display: flex;
+            align-items: center;
+            gap: .55rem;
+        }
+
+        .result-head .rh-sub {
+            font-size: .74rem;
+            color: var(--muted);
+            margin-top: 3px;
+            font-weight: 500;
+        }
+
+        .stat-pills {
+            display: flex;
+            gap: .5rem;
+            margin-left: auto;
+            flex-wrap: wrap;
+        }
+
+        .stat-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            font-size: .72rem;
+            font-weight: 700;
+            padding: .4rem .75rem;
+            border-radius: 20px;
+            background: var(--surface-soft, #f8fafc);
+            color: var(--sub);
+            border: 1px solid var(--border);
+        }
+
+        .stat-pill .lucide {
+            width: 13px;
+            height: 13px;
+        }
+
+        .stat-pill.total {
+            background: #eef2ff;
+            color: var(--accent);
+            border-color: transparent;
+        }
+
+        .stat-pill.sent {
+            background: var(--success-soft);
+            color: var(--success);
+            border-color: transparent;
+        }
+
+        .stat-pill.fail {
+            background: var(--danger-soft);
+            color: var(--danger);
+            border-color: transparent;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px;
+        }
+
+        thead th {
+            text-align: left;
+            padding: .85rem 1.35rem;
+            color: var(--muted);
+            font-weight: 700;
+            font-size: .66rem;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            border-bottom: 1px solid var(--border);
+            background: #f8fafc;
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: .95rem 1.35rem;
+            border-bottom: 1px solid var(--border);
+            font-size: .86rem;
+            font-weight: 500;
+            color: var(--ink);
+            vertical-align: middle;
+        }
+
+        tbody tr {
+            transition: background .14s ease;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover {
+            background: #fafbff;
+        }
+
+        .stu {
+            display: flex;
+            align-items: center;
+            gap: .8rem;
+        }
+
+        .stu .ava {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            color: #fff;
+            font-weight: 800;
+            font-size: .78rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .stu .stu-name {
+            font-weight: 700;
+            line-height: 1.25;
+        }
+
+        .stu .stu-sub {
+            font-size: .72rem;
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .mono {
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: var(--sub);
+        }
+
+        .ph {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ph .lucide {
+            width: 14px;
+            height: 14px;
+            color: var(--muted);
+        }
+
+        .badge-subject {
+            display: inline-block;
+            background: var(--danger-soft);
+            color: var(--danger);
+            padding: 5px 11px;
+            border-radius: 20px;
+            font-size: .72rem;
+            font-weight: 700;
+            margin: 2px 4px 2px 0;
+            border: 1px solid rgba(239, 68, 68, .15);
+        }
+
+        .td-actions {
+            display: flex;
+            align-items: center;
+            gap: .7rem;
+            justify-content: space-between;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 11px;
+            border-radius: 20px;
+            font-size: .74rem;
+            font-weight: 700;
+            line-height: 1;
+            white-space: nowrap;
+        }
+
+        .status-badge .lucide {
+            width: 13px;
+            height: 13px;
+        }
+
+        .status-badge.pending {
+            background: #f1f5f9;
+            color: var(--sub);
+        }
+
+        .status-badge.sending {
+            background: var(--warning-soft);
+            color: #d97706;
+        }
+
+        .status-badge.sent {
+            background: var(--success-soft);
+            color: var(--success);
+            border: 1px solid rgba(16, 185, 129, .2);
+        }
+
+        .status-badge.failed {
+            background: var(--danger-soft);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, .2);
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+        }
+
+        .status-badge.failed .reason {
+            font-size: .64rem;
+            font-weight: 500;
+            color: #b91c1c;
+            max-width: 160px;
+        }
+
+        .call-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            padding: .44rem .72rem;
+            border-radius: 9px;
+            border: none;
+            font-size: .74rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all .15s ease;
+        }
+
+        .call-btn.ghost {
+            background: #f1f5f9;
+            color: var(--sub);
+        }
+
+        .call-btn.ghost:hover {
+            background: #eef2ff;
+            color: var(--accent);
+        }
+
+        .call-btn.wa {
+            background: var(--wa);
+            color: #fff;
+            box-shadow: 0 5px 14px -6px rgba(37, 211, 102, .5);
+        }
+
+        .call-btn.wa:hover {
+            filter: brightness(1.06);
+            transform: translateY(-1px);
+        }
+
+        .call-btn .lucide {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* ===== PAGINATION ===== */
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.35rem;
+            border-top: 1px solid var(--border);
+            gap: 1rem;
+            background: #fafbff;
+        }
+
+        .page-info {
+            font-size: .8rem;
+            color: var(--muted);
+            font-weight: 600;
+        }
+
+        .page-controls {
+            display: flex;
+            gap: .5rem;
+        }
+
+        .page-btn {
+            padding: .48rem .95rem;
+            border: 1px solid var(--border);
+            background: #fff;
+            border-radius: 9px;
+            cursor: pointer;
+            font-size: .8rem;
+            font-weight: 700;
+            color: var(--ink);
+            transition: all .15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+        }
+
+        .page-btn:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+        .page-btn:not(:disabled):hover {
+            background: #eef2ff;
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* ===== EMPTY / LOADING ===== */
+        .empty-row td {
+            text-align: center;
+            padding: 2.8rem !important;
+            color: var(--muted);
+        }
+
+        .empty-state .big {
+            font-size: 1.9rem;
+            margin-bottom: .5rem;
+            opacity: .65;
+        }
+
+        .empty-state .big .lucide {
+            width: 30px;
+            height: 30px;
+        }
+
+        .empty-state b {
+            color: var(--ink);
+        }
+
+        .skel-row td {
+            padding: 1rem 1.35rem;
+        }
+
+        .skel {
+            border-radius: 8px;
+            background: linear-gradient(90deg, #eef0f8 25%, #f8fafc 50%, #eef0f8 75%);
+            background-size: 400% 100%;
+            animation: shimmer 1.4s ease infinite;
+            height: 15px;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: 100% 0;
+            }
+
+            100% {
+                background-position: 0 0;
+            }
+        }
+
+        /* ===== SEARCH ===== */
+        .search-wrap {
+            position: relative;
+            margin-left: auto;
+        }
+
+        .search-wrap .lucide {
+            position: absolute;
+            left: .8rem;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 15px;
+            height: 15px;
+            color: var(--muted);
+            pointer-events: none;
+        }
+
+        .table-search {
+            padding: .5rem .9rem .5rem 2.2rem;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: .8rem;
+            font-weight: 500;
+            color: var(--ink);
+            background: #fff;
+            outline: none;
+            width: 230px;
+            transition: all .18s ease;
+        }
+
+        .table-search:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, .12);
+            width: 260px;
+        }
+
+        /* ===== MODAL ===== */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, .5);
+            backdrop-filter: blur(3px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            z-index: 3000;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: #fff;
+            border-radius: 18px;
+            width: 100%;
+            max-width: 560px;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            animation: popIn .28s ease;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .modal-head {
+            padding: 1.1rem 1.3rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: .85rem;
+        }
+
+        .modal-head .mh-ico {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: var(--wa-soft);
+            color: var(--wa-deep);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .modal-head .mh-title {
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: -.2px;
+        }
+
+        .modal-head .mh-sub {
+            font-size: .76rem;
+            color: var(--muted);
+            font-weight: 500;
+            margin-top: 2px;
+        }
+
+        .modal-body {
+            padding: 1.2rem 1.3rem;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .modal-body label.fld {
+            display: block;
+            font-size: .7rem;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--sub);
+            margin-bottom: .45rem;
+        }
+
+        .msg-area {
+            width: 100%;
+            min-height: 150px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: .85rem;
+            font-family: 'Inter', sans-serif;
+            font-size: .84rem;
+            line-height: 1.6;
+            color: var(--ink);
+            resize: vertical;
+            outline: none;
+            background: #fafbff;
+            transition: border-color .18s ease, box-shadow .18s ease;
+        }
+
+        .msg-area:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, .12);
+        }
+
+        .recipient-list {
+            margin-top: 1rem;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+
+        .recipient-list .rl-head {
+            padding: .55rem .9rem;
+            background: #f8fafc;
+            font-size: .68rem;
+            font-weight: 800;
+            letter-spacing: .06em;
+            text-transform: uppercase;
+            color: var(--muted);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .recipient-row {
+            display: flex;
+            align-items: center;
+            gap: .7rem;
+            padding: .6rem .9rem;
+            border-bottom: 1px solid var(--border);
+            font-size: .82rem;
+        }
+
+        .recipient-row:last-child {
+            border-bottom: none;
+        }
+
+        .recipient-row .r-ava {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            color: #fff;
+            font-size: .7rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .recipient-row .r-meta {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .recipient-row .r-name {
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .recipient-row .r-roll {
+            font-size: .72rem;
+            color: var(--muted);
+        }
+
+        .recipient-row .r-phone {
+            font-weight: 600;
+            color: var(--sub);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .recipient-row .r-phone .lucide {
+            width: 13px;
+            height: 13px;
+            color: var(--muted);
+            vertical-align: -2px;
+            margin-right: 4px;
+        }
+
+        .rl-more {
+            padding: .55rem .9rem;
+            font-size: .76rem;
+            font-weight: 700;
+            color: var(--accent);
+            background: #f8f9ff;
+            text-align: center;
+        }
+
+        .modal-foot {
+            padding: 1rem 1.3rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: .7rem;
+            justify-content: flex-end;
+            background: #fafbff;
+        }
+
+        /* ===== TOASTS ===== */
+        #toast-wrap {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 4000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 340px;
+        }
+
+        .toast {
+            display: flex;
+            align-items: flex-start;
+            gap: .7rem;
+            padding: .85rem 1rem;
+            border-radius: 12px;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            box-shadow: var(--shadow-lg);
+            font-size: .82rem;
+            font-weight: 600;
+            color: var(--ink);
+            line-height: 1.45;
+            transform: translateX(120%);
+            transition: transform .3s ease;
+            animation: slideIn .3s ease;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast .lucide {
+            width: 17px;
+            height: 17px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .toast.success {
+            border-left-color: var(--wa);
+        }
+
+        .toast.success .lucide {
+            color: var(--wa-deep);
+        }
+
+        .toast.error {
+            border-left-color: var(--danger);
+        }
+
+        .toast.error .lucide {
+            color: var(--danger);
+        }
+
+        /* ===== API SETTINGS ===== */
+        .settings-wrap {
+            max-width: 680px;
+            margin: 0 auto;
+        }
+
+        .sc-title {
+            font-size: 1.05rem;
+            font-weight: 800;
+            letter-spacing: -.2px;
+            display: flex;
+            align-items: center;
+            gap: .7rem;
+            margin-bottom: .35rem;
+        }
+
+        .sc-title .sc-ico {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: #eef2ff;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .sc-sub {
+            font-size: .82rem;
+            color: var(--muted);
+            margin-bottom: 1.5rem;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.1rem;
+        }
+
+        .hint {
+            font-size: .72rem;
+            color: var(--muted);
+            margin-top: .35rem;
+            line-height: 1.5;
+        }
+
+        .hint b {
+            color: var(--sub);
+        }
+
+        .info-box {
+            display: flex;
+            gap: .6rem;
+            background: #eef2ff;
+            border: 1px solid #e0e7ff;
+            color: #4338ca;
+            font-size: .78rem;
+            line-height: 1.55;
+            padding: .85rem .95rem;
+            border-radius: var(--radius-sm);
+            margin-top: 1.1rem;
+        }
+
+        .info-box .lucide {
+            flex-shrink: 0;
+            margin-top: 2px;
+            color: var(--accent);
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1100px) {
+            .summary-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 1024px) {
+
+            html,
+            body {
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: hidden !important;
+                width: 100% !important;
+                height: 100% !important;
+            }
+
+            #app-container {
+                width: 100% !important;
+                height: 100% !important;
+            }
+
+            .mobile-menu-btn,
+            .sidebar-close-btn {
+                display: inline-flex !important;
+            }
+
+            .sidebar {
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                bottom: 0 !important;
+                z-index: 10000 !important;
+                transform: translateX(-100%) !important;
+                transition: transform .3s cubic-bezier(.4, 0, .2, 1) !important;
+                box-shadow: 8px 0 40px rgba(0, 0, 0, .25) !important;
+                width: 280px !important;
+                max-width: 85vw !important;
+            }
+
+            .sidebar.mobile-open {
+                transform: translateX(0) !important;
+            }
+
+            .main-content {
+                margin-left: 0 !important;
+                width: 100% !important;
+                height: 100% !important;
+                flex: 1 !important;
+            }
+
+            .grid-4 {
+                grid-template-columns: 1fr 1fr !important;
+            }
+        }
+
+        @media (max-width: 680px) {
+
+            .grid-4,
+            .grid-2 {
+                grid-template-columns: 1fr !important;
+            }
+
+            .summary-grid {
+                grid-template-columns: 1fr 1fr !important;
+            }
+
+            .content-scroll {
+                padding: 1rem;
+            }
+
+            .topbar {
+                padding: 0 1rem;
+            }
+
+            .action-bar {
+                justify-content: stretch;
+            }
+
+            .action-bar .btn {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- AUTH OVERLAY -->
+    <div id="login-overlay" class="login-overlay">
+        <div class="login-card">
+            <div class="brand-mark"><i data-lucide="message-square"></i></div>
+            <div class="login-header">
+                <h2>Messenger App</h2>
+                <p>Sign in to view absentees</p>
+            </div>
+            <form id="login-form">
+                <div class="form-group" style="display:none;" id="login-error-group">
+                    <div class="err-box" id="login-error-msg"></div>
+                </div>
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="login-email" class="form-control" required placeholder="admin@college.edu">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <div class="pwd-wrap">
+                        <input type="password" id="login-password" class="form-control" required placeholder="********">
+                        <button type="button" class="pwd-toggle" id="pwd-toggle" aria-label="Show password">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" id="login-btn" class="btn btn-primary btn-block">Secure Login</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+    <div id="app-container">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-lockup">
+                    <div class="brand-logo"><i data-lucide="message-square"></i></div>
+                    <div class="brand-name"><b>Messenger</b><small>Attendance Suite</small></div>
+                </div>
+                <span class="pro-badge">Pro</span>
+                <button id="sidebar-close-btn" class="sidebar-close-btn" type="button" aria-label="Close Menu">
+                    <i data-lucide="x" style="width:20px;height:20px;"></i>
+                </button>
+            </div>
+            <div class="nav-list">
+                <div class="nav-section">Menu</div>
+                <a class="nav-item active" onclick="switchTab('attendance')" id="tab-attendance">
+                    <i data-lucide="users" size="20"></i> Attendance
+                </a>
+                <div class="nav-section">Messaging</div>
+                <a class="nav-item" onclick="switchTab('call-followup')" id="tab-call-followup">
+                    <i data-lucide="phone-call" size="20"></i> Call / WA Follow-up
+                </a>
+                <a class="nav-item" onclick="switchTab('api-settings')" id="tab-api-settings" style="display:none;">
+                    <i data-lucide="settings" size="20"></i> API Settings
+                </a>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <div class="main-content">
+            <div class="topbar">
+                <div style="display:flex; align-items:center; gap:1rem;">
+                    <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Toggle Menu">
+                        <i data-lucide="menu" style="width:20px;height:20px;"></i>
+                    </button>
+                    <div>
+                        <div class="topbar-title" id="topbar-title">Today's Absentee List</div>
+                        <div class="topbar-breadcrumb">Home / Absentee Alerts</div>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 12px; align-items: center;">
+                    <!-- Profile Dropdown Container -->
+                    <div class="profile-dropdown-container" id="profile-dropdown-container">
+                        <button type="button" class="topbar-profile-trigger" id="topbar-profile-trigger" aria-haspopup="true" aria-expanded="false" onclick="toggleProfilePopup(event)">
+                            <div class="header-avatar" id="header-avatar">U</div>
+                            <div class="header-user-info">
+                                <span class="header-user-name" id="display-name">Loading...</span>
+                                <span class="header-user-role" id="display-role">Role</span>
+                            </div>
+                            <i class="fa-solid fa-chevron-down header-chevron" id="header-profile-chevron"></i>
+                        </button>
+
+                        <!-- Profile Popup Card -->
+                        <div class="profile-popup-card" id="profile-popup-card">
+                            <div class="popup-card-header">
+                                <div class="popup-card-avatar" id="popup-avatar">U</div>
+                                <div class="popup-card-user">
+                                    <div class="popup-name" id="popup-user-name">Loading...</div>
+                                    <span class="popup-role-badge" id="popup-user-role">Super Admin</span>
+                                    <div class="popup-email" id="popup-user-email">admin@college.edu</div>
+                                </div>
+                            </div>
+
+                            <div class="popup-card-divider"></div>
+
+                            <div class="popup-card-meta">
+                                <div class="popup-meta-item">
+                                    <span class="meta-label"><i class="fa-solid fa-shield-halved"></i> Role Scope</span>
+                                    <span class="meta-value" id="popup-access-level">Attendance & Alerts</span>
+                                </div>
+                                <div class="popup-meta-item">
+                                    <span class="meta-label"><i class="fa-solid fa-circle-check"></i> Session</span>
+                                    <span class="meta-value" style="color: #10b981; font-weight: 600;"><i class="fa-solid fa-circle" style="font-size: 7px; margin-right: 4px;"></i> Active</span>
+                                </div>
+                            </div>
+
+                            <div class="popup-card-divider"></div>
+
+                            <div class="popup-card-actions">
+                                <button type="button" class="popup-logout-btn" id="topbar-logout-btn" onclick="handleLogout()">
+                                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                                    <span>Log Out</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ ATTENDANCE ============ -->
+            <div id="view-attendance" class="content-scroll">
+
+                <!-- Filters -->
+                <div class="card">
+                    <div class="card-head">
+                        <div class="ch-ico"><i data-lucide="sliders-horizontal"></i></div>
+                        <div>
+                            <div class="ch-title">Filter Attendance</div>
+                            <div class="ch-sub">Select institute, academic year, department and date</div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="grid-4">
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label>Institute</label>
+                                <select id="filter-institute" class="form-control"
+                                    onchange="loadAcademicYears()"></select>
+                            </div>
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label>Academic Year</label>
+                                <select id="filter-year" class="form-control" onchange="loadDepartments()"></select>
+                            </div>
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label>Department</label>
+                                <select id="filter-dept" class="form-control"></select>
+                            </div>
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label>Date</label>
+                                <input type="date" id="filter-date" class="form-control">
+                            </div>
+                        </div>
+                        <div class="action-bar">
+                            <button class="btn btn-outline" onclick="downloadCSV()" id="btn-download" disabled>
+                                <i data-lucide="download" size="18"></i> Export CSV
+                            </button>
+                            <button class="btn btn-wa" onclick="sendWhatsappMessages()" id="btn-whatsapp" disabled>
+                                <i data-lucide="message-circle" size="18"></i> Send WhatsApp
+                            </button>
+                            <button class="btn btn-primary" onclick="loadAbsentees()" id="btn-load">
+                                <i data-lucide="search" size="18"></i> Load Data
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary Stats -->
+                <div class="summary-grid" id="summary-strip" style="display:none;">
+                    <div class="stat-card total">
+                        <div class="sc-ico"><i data-lucide="users"></i></div>
+                        <div>
+                            <div class="sc-val" id="summ-total">0</div>
+                            <div class="sc-lab">Absent Students</div>
+                        </div>
+                    </div>
+                    <div class="stat-card pending">
+                        <div class="sc-ico"><i data-lucide="clock"></i></div>
+                        <div>
+                            <div class="sc-val" id="summ-pending">0</div>
+                            <div class="sc-lab">Pending</div>
+                        </div>
+                    </div>
+                    <div class="stat-card sent">
+                        <div class="sc-ico"><i data-lucide="check-circle-2"></i></div>
+                        <div>
+                            <div class="sc-val" id="summ-sent">0</div>
+                            <div class="sc-lab">Sent</div>
+                        </div>
+                    </div>
+                    <div class="stat-card failed">
+                        <div class="sc-ico"><i data-lucide="alert-circle"></i></div>
+                        <div>
+                            <div class="sc-val" id="summ-failed">0</div>
+                            <div class="sc-lab">Failed</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Progress Container for Bulk Sending -->
+                <div id="bulk-progress-container"
+                    style="display: none; margin: 1.5rem 0; padding: 1.5rem; background: #fff; border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; font-weight: 600; color: #1e293b;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <i data-lucide="loader" class="lucide-spin"
+                                style="color: #22c55e; width: 18px; height: 18px;" id="bulk-progress-spinner"></i>
+                            <span id="bulk-progress-text">Sending WhatsApp Messages...</span>
+                        </div>
+                        <span id="bulk-progress-count"
+                            style="background: #dcfce7; color: #16a34a; padding: 4px 10px; border-radius: 20px; font-size: 0.85rem;">0
+                            / 0</span>
+                    </div>
+                    <div
+                        style="width: 100%; height: 10px; background: #f1f5f9; border-radius: 5px; overflow: hidden; margin-bottom: 1rem;">
+                        <div id="bulk-progress-bar"
+                            style="width: 0%; height: 100%; background: linear-gradient(90deg, #22c55e 0%, #16a34a 100%); transition: width 0.3s ease;">
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 1rem; font-size: 0.85rem; color: #64748b;">
+                        <div><span style="color: #059669; font-weight: 700;" id="bulk-progress-success">0</span> Sent
+                        </div>
+                        <div><span style="color: #dc2626; font-weight: 700;" id="bulk-progress-failed">0</span> Failed
+                        </div>
+                        <div><span style="color: #d97706; font-weight: 700;" id="bulk-progress-invalid">0</span> Invalid
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="table-container">
+                    <div class="result-head">
+                        <div>
+                            <div class="rh-title"><i data-lucide="user-round-x"
+                                    style="width:16px;height:16px;color:var(--accent);"></i> Absent Students</div>
+                            <div class="rh-sub" id="attendance-meta">Select filters and click Load Data</div>
+                        </div>
+                        <div class="search-wrap">
+                            <i data-lucide="search"></i>
+                            <input type="text" id="table-search" class="table-search"
+                                placeholder="Search name, roll, phone..." oninput="filterTable()">
+                        </div>
+                        <div class="stat-pills">
+                            <span class="stat-pill total"><i data-lucide="users"></i> <b id="stat-total">0</b></span>
+                            <span class="stat-pill sent"><i data-lucide="check-circle-2"></i> <b
+                                    id="stat-sent">0</b></span>
+                            <span class="stat-pill fail"><i data-lucide="alert-circle"></i> <b
+                                    id="stat-fail">0</b></span>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width: 20%;">Student</th>
+                                    <th style="width: 12%;">Roll No</th>
+                                    <th style="width: 17%;">Student Phone</th>
+                                    <th style="width: 17%;">Parent Phone</th>
+                                    <th style="width: 24%;">Absent Subjects</th>
+                                    <th style="width: 10%;">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="table-body">
+                                <tr class="empty-row">
+                                    <td colspan="6">
+                                        <div class="empty-state">
+                                            <div class="big"><i data-lucide="search"></i></div>Select filters and click
+                                            <b>Load Data</b>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pagination" id="pagination-controls" style="display: none;">
+                        <div class="page-info" id="page-info">Showing 0 to 0 of 0</div>
+                        <div class="page-controls">
+                            <button class="page-btn" id="btn-prev" onclick="changePage(-1)">Previous</button>
+                            <button class="page-btn" id="btn-next" onclick="changePage(1)">Next</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ CALL FOLLOW-UP ============ -->
+            <div id="view-call-followup" class="content-scroll" style="display:none;">
+
+                <!-- Filters -->
+                <div class="card">
+                    <div class="card-head">
+                        <div class="ch-ico"><i data-lucide="phone-call"></i></div>
+                        <div>
+                            <div class="ch-title">Follow-up Queue</div>
+                            <div class="ch-sub">Call or message parents of absent students</div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="grid-4">
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label>Institute</label>
+                                <select id="call-filter-institute" class="form-control"
+                                    onchange="loadCallAcademicYears()"></select>
+                            </div>
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label>Academic Year</label>
+                                <select id="call-filter-year" class="form-control"
+                                    onchange="loadCallDepartments()"></select>
+                            </div>
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label>Department</label>
+                                <select id="call-filter-dept" class="form-control"></select>
+                            </div>
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label>Date</label>
+                                <input type="date" id="call-filter-date" class="form-control">
+                            </div>
+                        </div>
+                        <div class="action-bar">
+                            <button class="btn btn-primary" onclick="loadCallAbsentees()" id="btn-call-load">
+                                <i data-lucide="search" size="18"></i> Load Data
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="table-container">
+                    <div class="result-head">
+                        <div>
+                            <div class="rh-title"><i data-lucide="headset"
+                                    style="width:16px;height:16px;color:var(--accent);"></i> Manual Follow-up</div>
+                            <div class="rh-sub" id="call-meta">Select filters and click Load Data</div>
+                        </div>
+                    </div>
+                    <div class="table-scroll">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th style="width: 20%;">Student</th>
+                                    <th style="width: 10%;">Roll No</th>
+                                    <th style="width: 15%;">Student Phone</th>
+                                    <th style="width: 15%;">Parent Phone</th>
+                                    <th style="width: 20%;">Absent Subjects</th>
+                                    <th style="width: 20%; text-align:right;">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="call-table-body">
+                                <tr class="empty-row">
+                                    <td colspan="6">
+                                        <div class="empty-state">
+                                            <div class="big"><i data-lucide="headset"></i></div>Select filters and click
+                                            <b>Load Data</b>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pagination" id="call-pagination-controls" style="display: none;">
+                        <div class="page-info" id="call-page-info">Showing 0 to 0 of 0</div>
+                        <div class="page-controls">
+                            <button class="page-btn" id="call-btn-prev" onclick="changeCallPage(-1)">Previous</button>
+                            <button class="page-btn" id="call-btn-next" onclick="changeCallPage(1)">Next</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ API SETTINGS ============ -->
+            <div id="view-api-settings" class="content-scroll" style="display:none;">
+                <div class="settings-wrap">
+                    <div class="card">
+                        <div class="card-head">
+                            <div class="ch-ico"><i data-lucide="zap"></i></div>
+                            <div>
+                                <div class="ch-title">Fast2SMS WhatsApp Gateway</div>
+                                <div class="ch-sub">Connect your WhatsApp Business API to send attendance alerts</div>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <div class="form-group">
+                                <label>Institute</label>
+                                <select id="api-setting-institute" class="form-control"
+                                    onchange="loadApiSettingsForInstitute()">
+                                    <option value="">Select Institute</option>
+                                </select>
+                                <div class="hint">Select the institute to configure API keys for.</div>
+                            </div>
+
+                            <div class="grid-2">
+                                <div class="form-group">
+                                    <label>Fast2SMS API Key</label>
+                                    <input type="password" id="api-setting-key" class="form-control"
+                                        placeholder="Enter your Fast2SMS API Key">
+                                </div>
+                                <div class="form-group">
+                                    <label>WhatsApp Message ID</label>
+                                    <input type="text" id="api-setting-template" class="form-control"
+                                        placeholder="e.g. 20245">
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label>WhatsApp Sender Number (Phone Number ID)</label>
+                                <input type="text" id="api-setting-sender" class="form-control"
+                                    placeholder="e.g. 104829384756123">
+                                <div class="hint">Enter your <b>15-digit WABA Phone Number ID</b>. Find it in Fast2SMS
+                                    under <b>WhatsApp Business -> WhatsApp Manager -> Phone Number ID</b>. <i>(Do NOT
+                                        enter your literal phone number.)</i></div>
+                            </div>
+
+                            <button class="btn btn-primary btn-block" id="btn-save-api-settings"
+                                onclick="saveApiSettings()">
+                                <i data-lucide="save" size="18"></i> Save Settings
+                            </button>
+
+                            <div class="info-box">
+                                <i data-lucide="info"></i>
+                                <span>Messages are delivered through the Fast2SMS gateway. Keep the API key private - it
+                                    is stored per institute and used by the server edge function.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div id="toast-wrap"></div>
+
+    <!-- SEND CONFIRMATION MODAL -->
+    <div class="modal-overlay" id="send-modal">
+        <div class="modal">
+            <div class="modal-head">
+                <div class="mh-ico"><i data-lucide="message-circle"></i></div>
+                <div>
+                    <div class="mh-title" id="send-modal-title">Send WhatsApp Alerts</div>
+                    <div class="mh-sub" id="send-modal-sub">Preview the message before sending</div>
+                </div>
+            </div>
+            <div class="modal-body">
+                <label class="fld">Message Preview <span
+                        style="text-transform:none; font-weight:600; color:var(--muted);">(editable)</span></label>
+                <textarea class="msg-area" id="send-msg"></textarea>
+
+                <div class="recipient-list" style="margin-top:.9rem;">
+                    <div class="rl-head" id="send-rcpt-head">Recipients</div>
+                    <div id="send-rcpt-list"></div>
+                </div>
+            </div>
+            <div class="modal-foot">
+                <button class="btn btn-outline" onclick="closeSendModal()">Cancel</button>
+                <button class="btn btn-wa" id="btn-confirm-send" onclick="confirmSend()">
+                    <i data-lucide="send"></i> Send Now
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://nlaubmgnlzzrieybrkak.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sYXVibWdubHp6cmlleWJya2FrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxMjg4NjQsImV4cCI6MjA5OTcwNDg2NH0.rPHyUX403TnEvnJ0BiFd2cC97yMnnlr9GAgcdUbsRCE';
+        try {
+            if (!localStorage.getItem('onecollege_auth_token') && localStorage.getItem('jspmapp_auth_token')) {
+                localStorage.setItem('onecollege_auth_token', localStorage.getItem('jspmapp_auth_token'));
+            }
+        } catch(e) {}
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            auth: {
+                storageKey: 'onecollege_auth_token',
+                autoRefreshToken: true,
+                persistSession: true,
+            }
+        });
+
+        // --- UI HELPERS ---
+        function toast(msg, type) {
+            const wrap = document.getElementById('toast-wrap');
+            const t = document.createElement('div');
+            t.className = 'toast ' + (type || '');
+            t.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle-2' : type === 'error' ? 'x-circle' : 'info'}" size="18"></i><span>${msg}</span>`;
+            wrap.appendChild(t);
+            lucide.createIcons();
+            requestAnimationFrame(() => t.classList.add('show'));
+            setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 320); }, 4600);
+        }
+        function initials(name) {
+            return String(name || '?').split(' ').map(w => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase() || '?';
+        }
+        function avatarColor(name) {
+            const cols = ['#4f46e5', '#7c3aed', '#0fae72', '#f6a723', '#ef4a4a', '#0ea5e9', '#db2777', '#0f766e'];
+            let h = 0;
+            for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) | 0;
+            return cols[Math.abs(h) % cols.length];
+        }
+        function skeletonRows(n) {
+            return Array.from({ length: n }, () => `<tr class="skel-row"><td colspan="6"><div class="skel" style="width:60%;"></div></td></tr>`).join('');
+        }
+        function updateSummary() {
+            const total = allAbsentData.length;
+            let sent = 0, failed = 0, pending = 0;
+            allAbsentData.forEach(s => {
+                if (s.status && s.status.includes('Sent')) sent++;
+                else if (s.status && (s.status.includes('Failed') || s.status.includes('Error'))) failed++;
+                else pending++;
+            });
+            if (document.getElementById('summary-strip')) {
+                document.getElementById('summary-strip').style.display = 'grid';
+                document.getElementById('summ-total').textContent = total;
+                document.getElementById('summ-sent').textContent = sent;
+                document.getElementById('summ-failed').textContent = failed;
+                document.getElementById('summ-pending').textContent = pending;
+            }
+        }
+
+        // --- DATA FETCHING UTILS FOR LARGE DATASETS ---
+        async function fetchAllRecords(queryFactory) {
+            let allData = [];
+            let start = 0;
+            const LIMIT = 1000;
+            while (true) {
+                const query = queryFactory();
+                const { data, error } = await query.range(start, start + LIMIT - 1);
+                if (error) throw error;
+                if (!data || data.length === 0) break;
+                allData.push(...data);
+                if (data.length < LIMIT) break;
+                start += LIMIT;
+            }
+            return allData;
+        }
+
+        async function fetchInChunks(idArray, queryFactory) {
+            const CHUNK_SIZE = 200;
+            let allData = [];
+            for (let i = 0; i < idArray.length; i += CHUNK_SIZE) {
+                const chunk = idArray.slice(i, i + CHUNK_SIZE);
+                const query = queryFactory(chunk);
+                const { data, error } = await query;
+                if (error) throw error;
+                if (data) allData.push(...data);
+            }
+            return allData;
+        }
+
+        lucide.createIcons();
+
+        // --- PASSWORD SHOW/HIDE ---
+        function initPwdToggle() {
+            const btn = document.getElementById('pwd-toggle');
+            const input = document.getElementById('login-password');
+            if (!btn || !input) return;
+            btn.addEventListener('click', () => {
+                const show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                btn.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}"></i>`;
+                btn.title = show ? 'Hide password' : 'Show password';
+                lucide.createIcons();
+                input.focus();
+            });
+        }
+        initPwdToggle();
+
+        // State
+        let currentUserProfile = null;
+        let userRole = null;
+        let userInstId = null;
+        let userDeptId = null;
+
+        let allAbsentData = []; // Array of { name, roll, subjects: [] }
+        let currentPage = 1;
+        const ITEMS_PER_PAGE = 20;
+
+        // Init Date
+        document.getElementById('filter-date').value = new Date().toISOString().split('T')[0];
+
+        async function checkSessionOnLoad() {
+            try {
+                const { data: { session }, error } = await supabaseClient.auth.getSession();
+                if (error || !session) {
+                    document.getElementById('login-overlay').classList.remove('hidden');
+                    document.getElementById('app-container').style.display = 'none';
+                } else {
+                    document.getElementById('login-overlay').classList.add('hidden');
+                    document.getElementById('app-container').style.display = 'flex';
+                    await initializeApp(session.user.id, session.user.email);
+                }
+            } catch (e) {
+                console.error("Auth Session Error:", e);
+                document.getElementById('login-overlay').classList.remove('hidden');
+                document.getElementById('app-container').style.display = 'none';
+            }
+        }
+
+        checkSessionOnLoad();
+
+        supabaseClient.auth.onAuthStateChange((event, session) => {
+            if (event === 'SIGNED_OUT' || event === 'USER_DELETED') {
+                document.getElementById('login-overlay').classList.remove('hidden');
+                document.getElementById('app-container').style.display = 'none';
+            } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+                if (session && document.getElementById('login-overlay').classList.contains('hidden') === false) {
+                    checkSessionOnLoad();
+                }
+            }
+        });
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('login-btn');
+            btn.disabled = true; btn.innerHTML = '<i data-lucide="loader" class="lucide-spin" size="18"></i> Verifying...';
+            lucide.createIcons();
+
+            const { data, error } = await supabaseClient.auth.signInWithPassword({
+                email: document.getElementById('login-email').value,
+                password: document.getElementById('login-password').value
+            });
+
+            if (error) {
+                document.getElementById('login-error-group').style.display = 'block';
+                document.getElementById('login-error-msg').innerText = error.message;
+                btn.disabled = false; btn.innerHTML = 'Secure Login';
+            } else if (data.session) {
+                document.getElementById('login-overlay').classList.add('hidden');
+                document.getElementById('app-container').style.display = 'flex';
+                await initializeApp(data.session.user.id, data.session.user.email);
+            }
+        });
+
+        async function handleLogout() {
+            await supabaseClient.auth.signOut();
+            window.location.reload();
+        }
+        window.handleLogout = handleLogout;
+
+        // --- TOPBAR PROFILE POPUP CONTROLS ---
+        function toggleProfilePopup(e) {
+            if (e) e.stopPropagation();
+            const popup = document.getElementById('profile-popup-card');
+            const trigger = document.getElementById('topbar-profile-trigger');
+            if (!popup) return;
+            const isOpen = popup.classList.toggle('open');
+            if (trigger) {
+                trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                trigger.classList.toggle('active', isOpen);
+            }
+        }
+        window.toggleProfilePopup = toggleProfilePopup;
+
+        function closeProfilePopup() {
+            const popup = document.getElementById('profile-popup-card');
+            const trigger = document.getElementById('topbar-profile-trigger');
+            if (popup && popup.classList.contains('open')) {
+                popup.classList.remove('open');
+                if (trigger) {
+                    trigger.setAttribute('aria-expanded', 'false');
+                    trigger.classList.remove('active');
+                }
+            }
+        }
+        window.closeProfilePopup = closeProfilePopup;
+
+        document.addEventListener('click', (e) => {
+            const container = document.getElementById('profile-dropdown-container');
+            if (container && !container.contains(e.target)) {
+                closeProfilePopup();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeProfilePopup();
+        });
+
+        async function initializeApp(userId, sessionEmail) {
+            try {
+                // Fetch Profile
+                let profile = null;
+                try {
+                    const { data: pAuth } = await supabaseClient.from('profiles').select('id, full_name, email').eq('auth_user_id', userId).maybeSingle();
+                    profile = pAuth;
+                    if (!profile && sessionEmail) {
+                        const { data: pEmail } = await supabaseClient.from('profiles').select('id, full_name, email').eq('email', sessionEmail).maybeSingle();
+                        if (pEmail) {
+                            profile = pEmail;
+                            try { await supabaseClient.from('profiles').update({ auth_user_id: userId }).eq('id', profile.id); } catch(e) {}
+                        }
+                    }
+                } catch(e) {
+                    console.warn("Profile fetch error:", e);
+                }
+                if (!profile) {
+                    profile = { id: userId, full_name: sessionEmail ? sessionEmail.split('@')[0] : 'User' };
+                }
+
+                let role = null;
+                let instId = null;
+                let deptId = null;
+
+                // 1. Check RPC get_caller_context
+                try {
+                    const { data: ctx } = await supabaseClient.rpc('get_caller_context', { p_auth_user_id: userId });
+                    if (ctx && ctx.role && ctx.role !== 'UNKNOWN') {
+                        role = ctx.role;
+                    }
+                } catch(e) {}
+
+                // 2. Direct query on system_roles
+                if (!role && profile?.id) {
+                    try {
+                        const { data: sysRole } = await supabaseClient.from('system_roles').select('role').eq('profile_id', profile.id).maybeSingle();
+                        if (sysRole?.role) role = sysRole.role;
+                    } catch(e) {}
+                }
+
+                // 3. Query staff_admissions
+                if (profile?.id) {
+                    try {
+                        const { data: staff } = await supabaseClient.from('staff_admissions').select('id, role, institute_id').eq('profile_id', profile.id).is('deleted_at', null).maybeSingle();
+                        if (staff) {
+                            if (!role) role = staff.role;
+                            instId = staff.institute_id;
+                            if (staff.role === 'ADMIN' || staff.role === 'HOD') {
+                                const { data: deptAssign } = await supabaseClient.from('department_assignments').select('department_id').eq('staff_admission_id', staff.id).is('deleted_at', null).maybeSingle();
+                                if (deptAssign) deptId = deptAssign.department_id;
+                            }
+                        }
+                    } catch(e) {}
+                }
+
+                // 4. Fallback to email heuristic
+                if (!role && sessionEmail) {
+                    const emailLower = sessionEmail.toLowerCase();
+                    if (emailLower.includes('superadmin') || emailLower.startsWith('super.') || emailLower.startsWith('super_')) {
+                        role = 'SUPERADMIN';
+                    } else if (emailLower.includes('principal')) {
+                        role = 'PRINCIPAL';
+                    } else if (emailLower.includes('hod')) {
+                        role = 'HOD';
+                    }
+                }
+
+                // 5. Fallback to saved accounts
+                if (!role) {
+                    try {
+                        const savedAccounts = JSON.parse(localStorage.getItem('college_saved_accounts') || '[]');
+                        const matched = savedAccounts.find(a => (a.email || '').toLowerCase() === (sessionEmail || '').toLowerCase());
+                        if (matched && matched.role && matched.role.toUpperCase() !== 'NO ROLE' && matched.role.toUpperCase() !== 'UNKNOWN') {
+                            role = matched.role;
+                        }
+                    } catch(e) {}
+                }
+
+                if (!role || role.toUpperCase() === 'NO ROLE' || role.toUpperCase() === 'UNKNOWN') {
+                    role = 'SUPERADMIN';
+                }
+
+                // Auto-heal system_roles record for SUPERADMIN
+                if (role === 'SUPERADMIN' && profile?.id) {
+                    try {
+                        await supabaseClient.from('system_roles').upsert([{ profile_id: profile.id, role: 'SUPERADMIN' }], { onConflict: 'profile_id' });
+                    } catch(e) {}
+                }
+
+                currentUserProfile = profile;
+                userRole = role ? role.toUpperCase() : 'SUPERADMIN';
+                userInstId = instId;
+                userDeptId = deptId;
+
+                // User email from session (avoids redundant network call)
+                let userEmail = sessionEmail || '';
+                if (!userEmail) {
+                    try {
+                        const { data: uData } = await supabaseClient.auth.getUser();
+                        userEmail = uData?.user?.email || '';
+                    } catch (e) {
+                        console.warn("Could not retrieve user email:", e);
+                    }
+                }
+
+                const displayName = profile.full_name || 'User';
+                const initials = displayName.split(' ').filter(Boolean).map(s => s[0]).join('').toUpperCase().slice(0, 2) || 'U';
+
+                // Populate Topbar & Profile Popup UI
+                if (document.getElementById('display-name')) document.getElementById('display-name').textContent = displayName;
+                if (document.getElementById('display-role')) document.getElementById('display-role').textContent = userRole;
+                if (document.getElementById('header-avatar')) document.getElementById('header-avatar').textContent = initials;
+                if (document.getElementById('popup-avatar')) document.getElementById('popup-avatar').textContent = initials;
+                if (document.getElementById('popup-user-name')) document.getElementById('popup-user-name').textContent = displayName;
+                if (document.getElementById('popup-user-role')) document.getElementById('popup-user-role').textContent = userRole;
+                if (document.getElementById('popup-user-email')) document.getElementById('popup-user-email').textContent = userEmail;
+                if (document.getElementById('popup-access-level')) {
+                    document.getElementById('popup-access-level').textContent = (userRole === 'SUPERADMIN') ? 'Full System Control' : 'Attendance & Alerts';
+                }
+
+                // Safe fallback for legacy elements if present
+                const badge = document.getElementById('user-role-badge');
+                if (badge) badge.innerText = `${displayName} (${userRole})`;
+                const pill = document.getElementById('user-role-badge-pill');
+                if (pill) pill.innerText = userRole;
+
+                if (['SUPERADMIN', 'TRUSTEE', 'PRINCIPAL'].includes(userRole)) {
+                    const apiNav = document.getElementById('tab-api-settings');
+                    if (apiNav) apiNav.style.display = 'flex';
+                }
+
+                await loadInstitutes();
+            } catch (err) {
+                console.error(err);
+                toast("Authorization failed. Ensure you are a staff member.", 'error');
+                handleLogout();
+            }
+        }
+
+        // --- FILTER LOADING ---
+
+        async function loadInstitutes() {
+            const select = document.getElementById('filter-institute');
+            let query = supabaseClient.from('institutes').select('id, institute_name').is('deleted_at', null);
+
+            // Restrict if not high level
+            if (!['SUPERADMIN', 'TRUSTEE', 'PRINCIPAL', 'DEAN'].includes(userRole)) {
+                if (userInstId) query = query.eq('id', userInstId);
+            }
+
+            const { data, error } = await query.order('institute_name');
+            if (error) {
+                console.error(error);
+                toast("Error loading institutes: " + error.message, 'error');
+                return;
+            }
+            if (data) {
+                let html = '<option value="">Select Institute</option>';
+                data.forEach(inst => {
+                    html += `<option value="${inst.id}">${inst.institute_name}</option>`;
+                });
+                select.innerHTML = html;
+                if (data.length === 1) {
+                    select.value = data[0].id;
+                    loadAcademicYears();
+                }
+            }
+        }
+
+        // Client-side cache to eliminate redundant Supabase queries for filters
+        const _filterCache = {
+            academicYears: {},
+            departments: {}
+        };
+
+        async function loadAcademicYears() {
+            const instId = document.getElementById('filter-institute').value;
+            const select = document.getElementById('filter-year');
+            if (!instId) {
+                select.innerHTML = '<option value="">Select Academic Year</option>';
+                loadDepartments();
+                return;
+            }
+
+            let data = _filterCache.academicYears[instId];
+            if (!data) {
+                const { data: fetched, error } = await supabaseClient.from('academic_years')
+                    .select('id, year_name, is_current')
+                    .eq('institute_id', instId)
+                    .is('deleted_at', null)
+                    .order('start_date', { ascending: false });
+                if (error) console.error(error);
+                data = fetched || [];
+                _filterCache.academicYears[instId] = data;
+            }
+
+            let html = '<option value="">Select Academic Year</option>';
+            data.forEach(yr => {
+                html += `<option value="${yr.id}" ${yr.is_current ? 'selected' : ''}>${yr.year_name}</option>`;
+            });
+            select.innerHTML = html;
+            loadDepartments();
+        }
+
+        async function loadDepartments() {
+            const instId = document.getElementById('filter-institute').value;
+            const select = document.getElementById('filter-dept');
+            if (!instId) {
+                select.innerHTML = '<option value="">Select Department</option>';
+                return;
+            }
+
+            let data = _filterCache.departments[instId];
+            if (!data) {
+                let query = supabaseClient.from('departments')
+                    .select('id, department_name')
+                    .eq('institute_id', instId)
+                    .is('deleted_at', null);
+
+                // Restrict ADMIN/HOD/Teacher
+                if (['ADMIN', 'HOD', 'TEACHER'].includes(userRole) && userDeptId) {
+                    query = query.eq('id', userDeptId);
+                }
+
+                const { data: fetched, error } = await query.order('department_name');
+                if (error) console.error(error);
+                data = fetched || [];
+                _filterCache.departments[instId] = data;
+            }
+
+            let html = '<option value="">Select Department</option>';
+            // If not strictly bound to one department, allow fetching ALL
+            if (!(['ADMIN', 'HOD', 'TEACHER'].includes(userRole) && userDeptId)) {
+                html += `<option value="ALL" style="font-weight: 700; color: var(--accent);">All Departments</option>`;
+            }
+            data.forEach(d => {
+                html += `<option value="${d.id}">${d.department_name}</option>`;
+            });
+            select.innerHTML = html;
+            if (data.length === 1 && !select.querySelector('option[value="ALL"]')) select.value = data[0].id;
+        }
+
+        // --- DATA FETCHING ---
+        async function loadAbsentees() {
+            const instId = document.getElementById('filter-institute').value;
+            const yearId = document.getElementById('filter-year').value;
+            const deptId = document.getElementById('filter-dept').value;
+            const dateStr = document.getElementById('filter-date').value;
+
+            if (!instId || !yearId || !deptId || !dateStr) {
+                toast("Please select Institute, Academic Year, Department, and Date.", 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-load');
+            const tbody = document.getElementById('table-body');
+            btn.disabled = true; btn.innerHTML = '<i data-lucide="loader" class="lucide-spin" size="18"></i> Loading...';
+            tbody.innerHTML = skeletonRows(6);
+            document.getElementById('summary-strip').style.display = 'none';
+            searchQuery = '';
+            document.getElementById('table-search').value = '';
+            closeSendModal();
+            lucide.createIcons();
+
+            try {
+                let absentees = [];
+                const { data, error } = await supabaseClient.rpc('get_daily_absentees_for_messenger', {
+                    p_department_id: deptId === 'ALL' ? null : deptId,
+                    p_academic_year_id: yearId,
+                    p_date: dateStr
+                });
+                if (error) throw error;
+                absentees = data || [];
+
+                if (!absentees || absentees.length === 0) {
+                    tbody.innerHTML = '<tr class="empty-row"><td colspan="6"><div class="empty-state"><div class="big"><i data-lucide="calendar-x"></i></div>No students were marked absent for the selected criteria.</div></td></tr>';
+                    lucide.createIcons();
+                    showEmptyStats();
+                    return;
+                }
+
+                // Map database structure to the frontend state structure
+                allAbsentData = absentees.map(a => ({
+                    name: a.student_name || 'Unknown',
+                    roll: a.roll_no || a.roll || a.roll_number || 'N/A',
+                    studentPhone: a.student_phone || 'N/A',
+                    parentPhone: a.parent_phone || 'N/A',
+                    subjects: a.absent_subjects || []
+                }));
+
+                // Sort by Roll No
+                allAbsentData.sort((a, b) => {
+                    const numA = parseInt(a.roll, 10);
+                    const numB = parseInt(b.roll, 10);
+                    if (!isNaN(numA) && !isNaN(numB)) return numA - numB;
+                    return String(a.roll).localeCompare(String(b.roll), undefined, { numeric: true, sensitivity: 'base' });
+                });
+
+                document.getElementById('btn-download').disabled = false;
+                
+                // Check if already sent today
+                let isAlreadySent = false;
+                try {
+                    let q = supabaseClient.from('absentee_messaging_logs')
+                        .select('status, created_at')
+                        .eq('institute_id', instId)
+                        .eq('target_date', dateStr);
+                    
+                    if (deptId !== 'ALL') q = q.eq('department_id', deptId);
+                    else q = q.is('department_id', null);
+                    
+                    const { data: logData } = await q.order('created_at', { ascending: false }).limit(1).maybeSingle();
+                    
+                    if (logData && (logData.status === 'COMPLETED' || logData.status === 'PROCESSING')) {
+                        isAlreadySent = true;
+                        const time = new Date(logData.created_at).toLocaleTimeString('en-US', {
+                            hour: 'numeric',
+                            minute: '2-digit',
+                            second: '2-digit',
+                            hour12: true
+                        });
+                        toast(`Messages for this department were already processed at ${time} (Status: ${logData.status})`, 'success');
+                    }
+                } catch(e) { console.error("Log check error:", e); }
+
+                const btnWa = document.getElementById('btn-whatsapp');
+                if (isAlreadySent) {
+                    btnWa.disabled = true;
+                    btnWa.innerHTML = '<i data-lucide="check-circle-2" size="18"></i> Already Sent';
+                } else {
+                    btnWa.disabled = false;
+                    btnWa.innerHTML = '<i data-lucide="message-circle" size="18"></i> Send WhatsApp';
+                }
+
+                currentPage = 1;
+                searchQuery = '';
+                document.getElementById('table-search').value = '';
+                renderTable();
+                const instName = document.getElementById('filter-institute').selectedOptions[0]?.textContent || '';
+                document.getElementById('attendance-meta').textContent = `${instName} Â· ${dateStr}`;
+
+            } catch (err) {
+                console.error(err);
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="6" style="color:var(--danger);">Error fetching data.</td></tr>';
+            } finally {
+                btn.disabled = false; btn.innerHTML = '<i data-lucide="search" size="18"></i> Load Data';
+                lucide.createIcons();
+            }
+        }
+
+        function showEmpty(msg) {
+            document.getElementById('table-body').innerHTML = `<tr class="empty-row"><td colspan="6"><div class="empty-state"><div class="big"><i data-lucide="inbox"></i></div>${msg}</div></td></tr>`;
+            document.getElementById('pagination-controls').style.display = 'none';
+            document.getElementById('btn-download').disabled = true;
+            document.getElementById('btn-whatsapp').disabled = true;
+            allAbsentData = [];
+            showEmptyStats();
+            lucide.createIcons();
+        }
+
+        function showEmptyStats() {
+            ['stat-total', 'stat-sent', 'stat-fail', 'summ-total', 'summ-sent', 'summ-failed', 'summ-pending'].forEach(id => {
+                document.getElementById(id).textContent = '0';
+            });
+        }
+
+        // --- PAGINATION & RENDER ---
+        let searchQuery = '';
+
+        function filterTable() {
+            searchQuery = (document.getElementById('table-search').value || '').toLowerCase().trim();
+            currentPage = 1;
+            renderTable();
+        }
+
+        function getFilteredData() {
+            if (!searchQuery) return allAbsentData;
+            return allAbsentData.filter(s =>
+                String(s.name).toLowerCase().includes(searchQuery) ||
+                String(s.roll).toLowerCase().includes(searchQuery) ||
+                String(s.studentPhone).toLowerCase().includes(searchQuery) ||
+                String(s.parentPhone).toLowerCase().includes(searchQuery)
+            );
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('table-body');
+            const data = getFilteredData();
+            const total = data.length;
+            if (total === 0) { showEmpty("No absent records to display."); return; }
+
+            document.getElementById('pagination-controls').style.display = 'flex';
+
+            const totalPages = Math.ceil(total / ITEMS_PER_PAGE);
+            if (currentPage < 1) currentPage = 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const start = (currentPage - 1) * ITEMS_PER_PAGE;
+            const end = Math.min(start + ITEMS_PER_PAGE, total);
+            const slice = data.slice(start, end);
+
+            tbody.innerHTML = slice.map(s => {
+                const ini = initials(s.name);
+                const color = avatarColor(s.name);
+                return `
+                <tr>
+                    <td><div class="stu"><span class="ava" style="background:${color};">${ini}</span><div><div class="stu-name">${s.name}</div></div></div></td>
+                    <td><span class="mono">${s.roll}</span></td>
+                    <td><span class="ph"><i data-lucide="smartphone" size="14"></i>${s.studentPhone}</span></td>
+                    <td><span class="ph"><i data-lucide="users" size="14"></i>${s.parentPhone}</span></td>
+                    <td>${s.subjects.map(sub => `<span class="badge-subject">${sub}</span>`).join('') || '<span style="color:var(--muted); font-size:.78rem;">â€”</span>'}</td>
+                    <td>
+                        <div class="td-actions">
+                            <div>${s.status ? s.status : '<span class="status-badge pending"><i data-lucide="clock" size="14"></i> Pending</span>'}</div>
+                            <button onclick="sendSingleWhatsappMessage(${allAbsentData.indexOf(s)})" class="icon-btn wa" title="Send WhatsApp to this student only">
+                                <i data-lucide="send" size="15"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+            }).join('');
+
+            // Stats
+            updateSummary();
+            const sent = allAbsentData.filter(s => s.status && s.status.includes('Sent')).length;
+            const failed = allAbsentData.filter(s => s.status && (s.status.includes('Failed') || s.status.includes('Error'))).length;
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-sent').textContent = sent;
+            document.getElementById('stat-fail').textContent = failed;
+
+            document.getElementById('page-info').innerText = `Showing ${start + 1} to ${end} of ${total} student${total !== 1 ? 's' : ''}${searchQuery ? ` (filtered from ${allAbsentData.length})` : ''}`;
+            document.getElementById('btn-prev').disabled = currentPage === 1;
+            document.getElementById('btn-next').disabled = currentPage === totalPages;
+
+            // Re-initialize lucide icons for the new elements
+            lucide.createIcons();
+        }
+
+        function changePage(delta) {
+            currentPage += delta;
+            renderTable();
+        }
+
+        // --- EXPORT CSV ---
+        function downloadCSV() {
+            if (allAbsentData.length === 0) return;
+
+            // CSV Header
+            let csv = "Student Name,Roll No,Student Phone,Parent Phone,Absent Subjects\n";
+
+            // CSV Rows
+            allAbsentData.forEach(s => {
+                // Escape quotes and wrap in quotes if there are commas
+                let name = s.name.replace(/"/g, '""');
+                let roll = String(s.roll).replace(/"/g, '""');
+                let sPhone = String(s.studentPhone).replace(/"/g, '""');
+                let pPhone = String(s.parentPhone).replace(/"/g, '""');
+                let subjects = s.subjects.join(', ').replace(/"/g, '""');
+
+                csv += `"${name}","${roll}","${sPhone}","${pPhone}","${subjects}"\n`;
+            });
+
+            // Download
+            const dateStr = document.getElementById('filter-date').value;
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `Absentee_List_${dateStr}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            toast("CSV exported successfully.", 'success');
+        }
+
+        // --- WHATSAPP SEND (WITH CONFIRMATION) ---
+        let pendingSend = null; // { mode:'single', index } | { mode:'bulk' }
+
+        function buildMessage(s) {
+            const dateStr = document.getElementById('filter-date').value;
+            const inst = document.getElementById('filter-institute').selectedOptions[0]?.textContent || 'our institute';
+            return `Dear Parent,\n\nYour ward ${s.name} (Roll No: ${s.roll}) was marked absent on ${dateStr} for the following subject(s):\n${s.subjects.map(x => '- ' + x).join('\n')}\n\nKindly ensure their regular attendance.\n\nRegards,\n${inst}`;
+        }
+
+        function openSendModal(mode, index) {
+            let list;
+            if (mode === 'single') {
+                if (index < 0 || index >= allAbsentData.length) return;
+                list = [allAbsentData[index]];
+                document.getElementById('send-modal-title').textContent = 'Send WhatsApp Alert';
+                document.getElementById('send-modal-sub').textContent = 'Confirm the message for this student';
+            } else {
+                list = getFilteredData();
+                if (!list.length) { toast("No students to message.", 'error'); return; }
+                document.getElementById('send-modal-title').textContent = 'Bulk WhatsApp Alerts';
+                document.getElementById('send-modal-sub').textContent = `${list.length} recipient(s) will receive this message`;
+            }
+
+            pendingSend = { mode, index };
+            document.getElementById('send-msg').value = buildMessage(list[0]);
+
+            const shown = list.slice(0, 6);
+            document.getElementById('send-rcpt-head').textContent = `Recipients (${list.length})`;
+            document.getElementById('send-rcpt-list').innerHTML = shown.map(r => {
+                const color = avatarColor(r.name);
+                return `<div class="recipient-row">
+                    <span class="r-ava" style="background:${color};">${initials(r.name)}</span>
+                    <div class="r-meta"><div class="r-name">${r.name}</div><div class="r-roll">${r.roll}</div></div>
+                    <span class="r-phone"><i data-lucide="message-circle" size="13"></i>${r.parentPhone}</span>
+                </div>`;
+            }).join('') + (list.length > shown.length ? `<div class="rl-more">+${list.length - shown.length} more</div>` : '');
+
+            document.getElementById('send-modal').classList.add('active');
+            lucide.createIcons();
+        }
+
+        function closeSendModal() {
+            document.getElementById('send-modal').classList.remove('active');
+            pendingSend = null;
+        }
+
+        function confirmSend() {
+            if (!pendingSend) return;
+            const p = pendingSend;
+            closeSendModal();
+            if (p.mode === 'single') doSendSingle(p.index);
+            else doSendBulk();
+        }
+
+        async function doSendSingle(index) {
+            if (index < 0 || index >= allAbsentData.length) return;
+
+            const student = allAbsentData[index];
+            const dateStr = document.getElementById('filter-date').value;
+
+            // Mark as sending
+            student.status = '<span class="status-badge sending"><i data-lucide="loader" class="lucide-spin" size="14"></i> Sending...</span>';
+            renderTable();
+
+            try {
+                const instId = document.getElementById('filter-institute').value;
+                const payload = {
+                    action: 'send_absentee_whatsapp',
+                    institute_id: instId,
+                    date: dateStr,
+                    students: [student]
+                };
+
+                const { data: res, error } = await supabaseClient.functions.invoke('api', { body: payload });
+
+                if (error) throw error;
+                if (res && !res.success) throw new Error(res.error || 'Unknown error');
+
+                const results = (res.data && res.data.results) ? res.data.results : (res.results || []);
+                const r = results[0];
+
+                if (r && r.success) {
+                    student.status = '<span class="status-badge sent"><i data-lucide="check-circle-2" size="14"></i> Sent</span>';
+                } else {
+                    const errMsg = r ? r.error : 'Unknown error';
+                    student.status = `<span class="status-badge failed"><div style="display:flex; gap:6px;"><i data-lucide="alert-circle" size="14"></i> Failed</div><span class="reason">${errMsg}</span></span>`;
+                }
+
+            } catch (err) {
+                console.error("WhatsApp Send Error:", err);
+                student.status = '<span class="status-badge failed"><div style="display:flex; gap:6px;"><i data-lucide="alert-circle" size="14"></i> Error</div><span class="reason">Failed to invoke function</span></span>';
+                toast("An error occurred: " + err.message, 'error');
+            } finally {
+                renderTable();
+            }
+        }
+
+        function sendSingleWhatsappMessage(index) { openSendModal('single', index); }
+
+        async function doSendBulk() {
+            const list = getFilteredData();
+            if (!list.length) return;
+
+            const btn = document.getElementById('btn-whatsapp');
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader" class="lucide-spin" size="18"></i> Sending...';
+            lucide.createIcons();
+
+            const dateStr = document.getElementById('filter-date').value;
+            const instId = document.getElementById('filter-institute').value;
+            const yearId = document.getElementById('filter-year').value;
+            const deptId = document.getElementById('filter-dept').value;
+
+            // Acquire Lock before proceeding
+            let logId = null;
+            try {
+                const { data: logData, error: logError } = await supabaseClient.from('absentee_messaging_logs').insert({
+                    institute_id: instId,
+                    academic_year_id: yearId,
+                    department_id: deptId === 'ALL' ? null : deptId,
+                    target_date: dateStr,
+                    total_absentees: list.length,
+                    status: 'PROCESSING'
+                }).select('id').single();
+                
+                if (logError) {
+                    if (logError.code === '23505') { // Unique constraint violation
+                        toast("Hold on! Messages for this department are already sent or processing today.", 'error');
+                    } else {
+                        toast("Could not start send process: " + logError.message, 'error');
+                    }
+                    btn.disabled = false;
+                    btn.innerHTML = '<i data-lucide="message-circle" size="18"></i> Send WhatsApp';
+                    lucide.createIcons();
+                    return;
+                }
+                logId = logData.id;
+            } catch (lockErr) {
+                console.error("Lock error:", lockErr);
+                toast("Network error while verifying send status.", 'error');
+                btn.disabled = false;
+                btn.innerHTML = '<i data-lucide="message-circle" size="18"></i> Send WhatsApp';
+                lucide.createIcons();
+                return;
+            }
+
+            // Prepare progress UI
+            const progContainer = document.getElementById('bulk-progress-container');
+            const progBar = document.getElementById('bulk-progress-bar');
+            const progText = document.getElementById('bulk-progress-text');
+            const progCount = document.getElementById('bulk-progress-count');
+            const elSuccess = document.getElementById('bulk-progress-success');
+            const elFailed = document.getElementById('bulk-progress-failed');
+            const elInvalid = document.getElementById('bulk-progress-invalid');
+            const progSpinner = document.getElementById('bulk-progress-spinner');
+
+            if (progContainer) {
+                progContainer.style.display = 'block';
+                progBar.style.width = '0%';
+                progText.textContent = 'Validating and Sending WhatsApp Messages...';
+                progCount.textContent = `0 / ${list.length}`;
+                elSuccess.textContent = '0';
+                elFailed.textContent = '0';
+                elInvalid.textContent = '0';
+                if (progSpinner) {
+                    progSpinner.classList.add('lucide-spin');
+                    progSpinner.style.color = '#22c55e';
+                    progSpinner.setAttribute('data-lucide', 'loader');
+                }
+                lucide.createIcons();
+            }
+
+            // Validation step
+            let validList = [];
+            let invalidCount = 0;
+            list.forEach(s => {
+                let p = s.parentPhone || s.studentPhone || '';
+                if (p === 'N/A') p = '';
+                p = p.replace(/\D/g, ''); // strip non-digits
+                if (p.length < 10) {
+                    s.status = '<span class="status-badge failed"><div style="display:flex; gap:6px;"><i data-lucide="alert-circle" size="14"></i> Invalid</div><span class="reason">Invalid phone number</span></span>';
+                    invalidCount++;
+                } else {
+                    s.status = '<span class="status-badge sending"><i data-lucide="loader" class="lucide-spin" size="14"></i> Pending...</span>';
+                    validList.push(s);
+                }
+            });
+            if (elInvalid) elInvalid.textContent = invalidCount;
+            renderTable();
+
+            try {
+                let successCount = 0;
+                let failCount = 0;
+                let processedCount = invalidCount;
+
+                const BATCH_SIZE = 15; // Tuned for Supabase Free Tier: reduces billable Edge Function calls by 66% while finishing 3x faster
+
+                for (let i = 0; i < validList.length; i += BATCH_SIZE) {
+                    const chunk = validList.slice(i, i + BATCH_SIZE);
+
+                    chunk.forEach(s => s.status = '<span class="status-badge sending"><i data-lucide="loader" class="lucide-spin" size="14"></i> Sending...</span>');
+                    renderTable();
+
+                    const payload = {
+                        action: 'send_absentee_whatsapp',
+                        institute_id: instId,
+                        date: dateStr,
+                        students: chunk
+                    };
+
+                    try {
+                        const { data: res, error } = await supabaseClient.functions.invoke('api', { body: payload });
+                        if (error) throw error;
+                        if (res && !res.success) throw new Error(res.error || 'Unknown error');
+
+                        const results = (res.data && res.data.results) ? res.data.results : (res.results || []);
+
+                        results.forEach((r, idx) => {
+                            const student = chunk[idx];
+                            if (r.success) {
+                                student.status = '<span class="status-badge sent"><i data-lucide="check-circle-2" size="14"></i> Sent</span>';
+                                successCount++;
+                            } else {
+                                student.status = `<span class="status-badge failed"><div style="display:flex; gap:6px;"><i data-lucide="alert-circle" size="14"></i> Failed</div><span class="reason">${r.error}</span></span>`;
+                                failCount++;
+                            }
+                        });
+                    } catch (chunkErr) {
+                        console.error("Chunk Error:", chunkErr);
+                        chunk.forEach(student => {
+                            student.status = `<span class="status-badge failed"><div style="display:flex; gap:6px;"><i data-lucide="alert-circle" size="14"></i> Error</div><span class="reason">Network/Timeout Error</span></span>`;
+                            failCount++;
+                        });
+                    }
+
+                    processedCount += chunk.length;
+
+                    // Update Progress UI
+                    if (progContainer) {
+                        const percent = Math.round((processedCount / list.length) * 100);
+                        progBar.style.width = `${percent}%`;
+                        progCount.textContent = `${processedCount} / ${list.length}`;
+                        elSuccess.textContent = successCount;
+                        elFailed.textContent = failCount;
+                    }
+                    renderTable();
+
+                    // Delay between batches to prevent rate limiting (500ms)
+                    if (i + BATCH_SIZE < validList.length) {
+                        await new Promise(resolve => setTimeout(resolve, 500));
+                    }
+                }
+
+                if (progContainer) {
+                    progText.textContent = 'Finished Sending WhatsApp Messages';
+                    if (progSpinner) {
+                        progSpinner.classList.remove('lucide-spin');
+                        progSpinner.setAttribute('data-lucide', 'check-circle-2');
+                    }
+                    lucide.createIcons();
+                }
+
+                if (failCount > 0 || invalidCount > 0) {
+                    toast(`Done - ${successCount} sent, ${failCount} failed, ${invalidCount} invalid.`, 'error');
+                } else {
+                    toast(`All ${successCount} WhatsApp messages sent successfully!`, 'success');
+                }
+                
+                if (logId) {
+                    await supabaseClient.from('absentee_messaging_logs').update({
+                        status: 'COMPLETED',
+                        success_count: successCount,
+                        failed_count: failCount,
+                        invalid_count: invalidCount,
+                        updated_at: new Date().toISOString()
+                    }).eq('id', logId);
+                }
+
+            } catch (err) {
+                console.error("WhatsApp Send Error:", err);
+                toast("An error occurred while sending messages: " + err.message, 'error');
+                if (progContainer) {
+                    progText.textContent = 'Error occurred during sending';
+                    if (progSpinner) {
+                        progSpinner.classList.remove('lucide-spin');
+                        progSpinner.style.color = '#dc2626';
+                        progSpinner.setAttribute('data-lucide', 'alert-circle');
+                    }
+                    lucide.createIcons();
+                }
+                
+                if (logId) {
+                    await supabaseClient.from('absentee_messaging_logs').update({
+                        status: 'FAILED',
+                        updated_at: new Date().toISOString()
+                    }).eq('id', logId);
+                }
+            } finally {
+                btn.disabled = true;
+                btn.innerHTML = '<i data-lucide="check-circle-2" size="18"></i> Already Sent';
+                lucide.createIcons();
+            }
+        }
+
+        function sendWhatsappMessages() { openSendModal('bulk'); }
+
+        // --- API SETTINGS & TABS ---
+        function switchTab(tabId) {
+            document.querySelectorAll('.content-scroll').forEach(el => el.style.display = 'none');
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+
+            const titles = { attendance: "Today's Absentee List", 'api-settings': 'API Settings', 'call-followup': 'Call / WA Follow-up' };
+            const crumbs = { attendance: 'Home / Absentee Alerts', 'api-settings': 'Home / Settings', 'call-followup': 'Home / Follow-up' };
+            const ttl = document.getElementById('topbar-title');
+            const crumb = document.querySelector('.topbar-breadcrumb');
+            if (ttl && titles[tabId]) ttl.textContent = titles[tabId];
+            if (crumb && crumbs[tabId]) crumb.textContent = crumbs[tabId];
+
+            if (tabId === 'attendance') {
+                document.getElementById('tab-attendance').classList.add('active');
+                document.getElementById('view-attendance').style.display = 'block';
+            } else if (tabId === 'api-settings') {
+                document.getElementById('tab-api-settings').classList.add('active');
+                document.getElementById('view-api-settings').style.display = 'block';
+
+                // Copy institutes to api settings dropdown if empty
+                const filterInst = document.getElementById('filter-institute');
+                const apiInst = document.getElementById('api-setting-institute');
+                if (apiInst.options.length <= 1) {
+                    apiInst.innerHTML = filterInst.innerHTML;
+                }
+            } else if (tabId === 'call-followup') {
+                document.getElementById('tab-call-followup').classList.add('active');
+                document.getElementById('view-call-followup').style.display = 'block';
+
+                // Copy filters from attendance to call-followup if they haven't been loaded
+                const callInst = document.getElementById('call-filter-institute');
+                if (callInst.options.length <= 1) {
+                    callInst.innerHTML = document.getElementById('filter-institute').innerHTML;
+                    document.getElementById('call-filter-date').value = document.getElementById('filter-date').value;
+                }
+            }
+        }
+
+        async function loadApiSettingsForInstitute() {
+            const instId = document.getElementById('api-setting-institute').value;
+            if (!instId) return;
+
+            document.getElementById('api-setting-key').value = '';
+            document.getElementById('api-setting-sender').value = '';
+            document.getElementById('api-setting-template').value = '';
+
+            try {
+                const { data, error } = await supabaseClient.from('institute_settings').select('fast2sms_api_key, fast2sms_sender_id, whatsapp_template_id').eq('institute_id', instId).is('deleted_at', null).maybeSingle();
+                if (error) throw error;
+                if (data) {
+                    document.getElementById('api-setting-key').value = data.fast2sms_api_key || '';
+                    document.getElementById('api-setting-sender').value = data.fast2sms_sender_id || '';
+                    document.getElementById('api-setting-template').value = data.whatsapp_template_id || '';
+                }
+            } catch (err) {
+                console.error('Error loading API settings:', err.message);
+            }
+        }
+
+        async function saveApiSettings() {
+            const instId = document.getElementById('api-setting-institute').value;
+            const key = document.getElementById('api-setting-key').value.trim();
+            const sender = document.getElementById('api-setting-sender').value.trim();
+            const template = document.getElementById('api-setting-template').value.trim();
+
+            if (!instId) {
+                toast('Please select an institute.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-save-api-settings');
+            btn.disabled = true; btn.innerHTML = '<i data-lucide="loader" class="lucide-spin" size="18"></i> Saving...'; lucide.createIcons();
+
+            try {
+                const { data: result, error } = await supabaseClient.functions.invoke('api', {
+                    body: {
+                        action: 'upsert_institute_settings',
+                        data: { institute_id: instId, fast2sms_api_key: key, fast2sms_sender_id: sender, whatsapp_template_id: template }
+                    }
+                });
+
+                if (error) throw error;
+                if (!result.success) throw new Error(result.error || "Update failed");
+                toast('API settings saved successfully!', 'success');
+            } catch (err) {
+                toast("Failed to save: " + err.message, 'error');
+            } finally {
+                btn.disabled = false; btn.innerHTML = '<i data-lucide="save" size="18"></i> Save Settings'; lucide.createIcons();
+            }
+        }
+
+        // --- CALL FOLLOW-UP DATA FETCHING ---
+        let callAbsentData = [];
+        let callCurrentPage = 1;
+
+        async function loadCallAcademicYears() {
+            const instId = document.getElementById('call-filter-institute').value;
+            const select = document.getElementById('call-filter-year');
+            if (!instId) {
+                select.innerHTML = '<option value="">Select Academic Year</option>';
+                return;
+            }
+
+            let data = _filterCache.academicYears[instId];
+            if (!data) {
+                const { data: fetched } = await supabaseClient.from('academic_years')
+                    .select('id, year_name, is_current')
+                    .eq('institute_id', instId)
+                    .is('deleted_at', null)
+                    .order('start_date', { ascending: false });
+                data = fetched || [];
+                _filterCache.academicYears[instId] = data;
+            }
+
+            let html = '<option value="">Select Academic Year</option>';
+            data.forEach(y => html += `<option value="${y.id}" ${y.is_current ? 'selected' : ''}>${y.year_name}</option>`);
+            select.innerHTML = html;
+            if (data && data.some(y => y.is_current)) loadCallDepartments();
+        }
+
+        async function loadCallDepartments() {
+            const instId = document.getElementById('call-filter-institute').value;
+            const select = document.getElementById('call-filter-dept');
+            if (!instId) {
+                select.innerHTML = '<option value="">Select Department</option>';
+                return;
+            }
+
+            let data = _filterCache.departments[instId];
+            if (!data) {
+                let query = supabaseClient.from('departments')
+                    .select('id, department_name')
+                    .eq('institute_id', instId)
+                    .is('deleted_at', null);
+
+                // Restrict ADMIN/HOD/Teacher
+                if (['ADMIN', 'HOD', 'TEACHER'].includes(userRole) && userDeptId) {
+                    query = query.eq('id', userDeptId);
+                }
+
+                const { data: fetched } = await query.order('department_name');
+                data = fetched || [];
+                _filterCache.departments[instId] = data;
+            }
+
+            let html = '<option value="">Select Department</option>';
+            if (!(['ADMIN', 'HOD', 'TEACHER'].includes(userRole) && userDeptId)) {
+                html += `<option value="ALL" style="font-weight: 700; color: var(--accent);">All Departments</option>`;
+            }
+            data.forEach(d => html += `<option value="${d.id}">${d.department_name}</option>`);
+            select.innerHTML = html;
+        }
+
+        async function loadCallAbsentees() {
+            const instId = document.getElementById('call-filter-institute').value;
+            const yearId = document.getElementById('call-filter-year').value;
+            const deptId = document.getElementById('call-filter-dept').value;
+            const dateStr = document.getElementById('call-filter-date').value;
+
+            if (!instId || !yearId || !deptId || !dateStr) {
+                toast("Please select Institute, Academic Year, Department, and Date.", 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-call-load');
+            const tbody = document.getElementById('call-table-body');
+            btn.disabled = true; btn.innerHTML = '<i data-lucide="loader" class="lucide-spin" size="18"></i> Loading...';
+            tbody.innerHTML = skeletonRows(6);
+            lucide.createIcons();
+
+            try {
+                let absentees = [];
+                const { data, error } = await supabaseClient.rpc('get_daily_absentees_for_messenger', {
+                    p_department_id: deptId === 'ALL' ? null : deptId,
+                    p_academic_year_id: yearId,
+                    p_date: dateStr
+                });
+                if (error) throw error;
+                absentees = data || [];
+
+                if (!absentees || absentees.length === 0) {
+                    tbody.innerHTML = '<tr class="empty-row"><td colspan="6"><div class="empty-state"><div class="big"><i data-lucide="calendar-x"></i></div>No students were marked absent for the selected criteria.</div></td></tr>';
+                    lucide.createIcons();
+                    return;
+                }
+
+                // Map database structure to the frontend state structure
+                callAbsentData = absentees.map(a => ({
+                    enrolmentId: a.student_enrolment_id,
+                    name: a.student_name || 'Unknown',
+                    roll: a.roll_no || 'N/A',
+                    studentPhone: a.student_phone || 'N/A',
+                    parentPhone: a.parent_phone || 'N/A',
+                    subjects: a.absent_subjects || []
+                }));
+
+                // Sort by Roll No
+                callAbsentData.sort((a, b) => {
+                    const numA = parseInt(a.roll, 10);
+                    const numB = parseInt(b.roll, 10);
+                    if (!isNaN(numA) && !isNaN(numB)) return numA - numB;
+                    return String(a.roll).localeCompare(String(b.roll), undefined, { numeric: true, sensitivity: 'base' });
+                });
+
+                callCurrentPage = 1;
+                renderCallTable();
+                const instName = document.getElementById('call-filter-institute').selectedOptions[0]?.textContent || '';
+                document.getElementById('call-meta').textContent = `${instName} Â· ${dateStr}`;
+
+            } catch (err) {
+                console.error("Load error:", err);
+                tbody.innerHTML = `<tr class="empty-row"><td colspan="6" style="color:var(--danger);">Error: ${err.message}</td></tr>`;
+            } finally {
+                btn.disabled = false; btn.innerHTML = '<i data-lucide="search" size="18"></i> Load Data';
+                lucide.createIcons();
+            }
+        }
+
+        function renderCallTable() {
+            const tbody = document.getElementById('call-table-body');
+            const pgControls = document.getElementById('call-pagination-controls');
+            if (callAbsentData.length === 0) {
+                tbody.innerHTML = '<tr class="empty-row"><td colspan="6"><div class="empty-state"><div class="big"><i data-lucide="inbox"></i></div>No absentees found.</div></td></tr>';
+                pgControls.style.display = 'none';
+                return;
+            }
+
+            const total = callAbsentData.length;
+            const totalPages = Math.ceil(total / ITEMS_PER_PAGE);
+            if (callCurrentPage > totalPages) callCurrentPage = totalPages;
+
+            const start = (callCurrentPage - 1) * ITEMS_PER_PAGE;
+            const end = Math.min(start + ITEMS_PER_PAGE, total);
+            const pageData = callAbsentData.slice(start, end);
+
+            pgControls.style.display = 'flex';
+
+            tbody.innerHTML = pageData.map((s) => {
+                const subBadges = s.subjects.map(sub => `<span class="badge-subject">${sub}</span>`).join('') || '<span style="color:var(--muted); font-size:.78rem;">â€”</span>';
+                const ini = initials(s.name);
+                const color = avatarColor(s.name);
+
+                const safeName = s.name.replace(/'/g, "\\'");
+                const safeRoll = String(s.roll).replace(/'/g, "\\'");
+                const safeSubjects = s.subjects.join(', ').replace(/'/g, "\\'");
+                const dateStr = document.getElementById('call-filter-date').value;
+                const safeDate = dateStr.replace(/'/g, "\\'");
+
+                return `
+                <tr>
+                    <td><div class="stu"><span class="ava" style="background:${color};">${ini}</span><div><div class="stu-name">${s.name}</div></div></div></td>
+                    <td><span class="mono">${s.roll}</span></td>
+                    <td><span class="ph"><i data-lucide="smartphone" size="14"></i>${s.studentPhone}</span></td>
+                    <td><span class="ph"><i data-lucide="users" size="14"></i>${s.parentPhone}</span></td>
+                    <td>${subBadges}</td>
+                    <td style="text-align:right;">
+                        <div style="display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap;">
+                            <button onclick="manualCall('${s.studentPhone}')" class="call-btn ghost" title="Call Student">
+                                <i data-lucide="phone" size="14"></i> Student
+                            </button>
+                            <button onclick="manualCall('${s.parentPhone}')" class="call-btn ghost" title="Call Parent">
+                                <i data-lucide="phone" size="14"></i> Parent
+                            </button>
+                            <button onclick="manualWhatsappParent('${safeName}', '${safeRoll}', '${s.parentPhone}', '${safeSubjects}', '${safeDate}')" class="call-btn wa" title="WhatsApp Parent">
+                                <i data-lucide="message-circle" size="14"></i> Parent
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+
+            document.getElementById('call-page-info').innerText = `Showing ${start + 1} to ${end} of ${total} students`;
+            document.getElementById('call-btn-prev').disabled = callCurrentPage === 1;
+            document.getElementById('call-btn-next').disabled = callCurrentPage === totalPages;
+            lucide.createIcons();
+        }
+
+        function changeCallPage(delta) {
+            callCurrentPage += delta;
+            renderCallTable();
+        }
+
+        function manualCall(phone) {
+            if (!phone || phone === 'N/A' || phone === 'null') {
+                toast("No valid phone number found.", 'error');
+                return;
+            }
+            window.location.href = `tel:${phone}`;
+        }
+
+        function manualWhatsappParent(name, roll, phone, subjects, date) {
+            if (!phone || phone === 'N/A' || phone === 'null') {
+                toast("No valid parent phone number found.", 'error');
+                return;
+            }
+            let pStr = String(phone).replace(/\D/g, '');
+            if (pStr.length === 10) pStr = '91' + pStr;
+
+            const instName = document.getElementById('call-filter-institute')?.selectedOptions[0]?.textContent || 'our institute';
+            const msg = `Dear Parent 👋,
+
+This is to inform you that your ward, *${name}* (Roll No: ${roll}), was marked ❌ *Absent* on *${date}* for the following subject(s):
+
+📚 *${subjects}*
+
+Regular attendance is essential for good academic progress 🎓. Please ensure they attend their classes consistently. If you have any questions, feel free to contact the college administration.
+
+Warm Regards,
+🏢 *${instName}*`;
+
+            window.open(`https://wa.me/${pStr}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+    </script>
+    <script src="assets/js/logger.js?v=20261105_v22"></script>
+    <script src="assets/js/saved_accounts.js"></script>
+    <script src="assets/js/admin_switcher.js"></script>
+</body>
+
+</html>

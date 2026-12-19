@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complaints Dashboard</title>
+    <link rel="icon" href="data:,">
+    <!-- Fonts & Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <link rel="stylesheet" href="assets/css/admin.css">
+    <style>
+        /* Complaints Specific Overrides */
+        .content-area { flex: 1; overflow-y: auto; padding: 2rem; display: flex; flex-direction: column; gap: 2rem; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; }
+        .stat-card { background: white; padding: 1.5rem; border-radius: 16px; border: 1px solid #e2e8f0; display: flex; align-items: center; gap: 1rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); transition: transform 0.2s, box-shadow 0.2s; cursor: pointer; }
+        .stat-card:hover { transform: translateY(-4px); box-shadow: 0 12px 20px -8px rgba(0,0,0,0.1); }
+        .stat-icon { width: 54px; height: 54px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+        .stat-label { font-size: 0.85rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+        .stat-value { font-size: 1.8rem; font-weight: 800; font-family: 'Outfit', sans-serif; line-height: 1; }
+        .filters-area { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; background: white; padding: 1.5rem; border-radius: 16px; border: 1px solid #e2e8f0; margin-bottom: 1.5rem; }
+        .filter-group label { display: block; font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 0.5rem; }
+        .filter-group select, .filter-group input { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; outline: none; transition: border-color 0.2s; }
+        .filter-group select:focus, .filter-group input:focus { border-color: #4f46e5; }
+        .table-container { background: white; border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .table-scroll { overflow-x: auto; max-height: 500px; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0; min-width: 800px; }
+        th { background: #f8fafc; padding: 1rem; text-align: left; font-size: 0.75rem; font-weight: 700; color: #64748b; text-transform: uppercase; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid #e2e8f0; }
+        td { padding: 1rem; font-size: 0.9rem; color: #334155; border-bottom: 1px solid #e2e8f0; }
+        tbody tr:hover td { background: #f8fafc; }
+        .badge { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; }
+        .badge-open { background: #fef3c7; color: #d97706; }
+        .badge-resolved { background: #d1fae5; color: #059669; }
+        .badge-dismissed { background: #fee2e2; color: #dc2626; }
+        .btn-action { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #cbd5e1; background: white; color: #64748b; cursor: pointer; transition: all 0.2s; }
+        .btn-action:hover { background: #f1f5f9; color: #3b82f6; border-color: #3b82f6; }
+
+        /* ============ PROFILE DROPDOWN & POPUP ============ */
+        .profile-dropdown-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .topbar-profile-trigger {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            padding: 4px 14px 4px 5px;
+            border-radius: 9999px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 1px 2px rgba(16, 24, 40, .05);
+            font-family: inherit;
+            outline: none;
+        }
+
+        .topbar-profile-trigger:hover {
+            border-color: #4f46e5;
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.15);
+            transform: translateY(-1px);
+        }
+
+        .topbar-profile-trigger.active,
+        .topbar-profile-trigger[aria-expanded="true"] {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+        }
+
+        .header-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            font-family: 'Outfit', sans-serif;
+            flex-shrink: 0;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.35);
+        }
+
+        .header-user-info {
+            display: flex;
+            flex-direction: column;
+            text-align: left;
+            line-height: 1.25;
+        }
+
+        .header-user-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a;
+            font-family: 'Outfit', sans-serif;
+            white-space: nowrap;
+        }
+
+        .header-user-role {
+            font-size: 10px;
+            font-weight: 700;
+            color: #94a3b8;
+            white-space: nowrap;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .header-chevron {
+            font-size: 11px;
+            color: #94a3b8;
+            margin-left: 2px;
+            transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s;
+        }
+
+        .topbar-profile-trigger.active .header-chevron,
+        .topbar-profile-trigger[aria-expanded="true"] .header-chevron {
+            transform: rotate(180deg);
+            color: #4f46e5;
+        }
+
+        /* Profile Popup Card */
+        .profile-popup-card {
+            position: absolute;
+            top: calc(100% + 10px);
+            right: 0;
+            width: 290px;
+            background: #ffffff;
+            border-radius: 18px;
+            border: 1px solid rgba(226, 232, 240, 0.95);
+            box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(0, 0, 0, 0.03);
+            padding: 18px;
+            z-index: 1000;
+            display: none;
+            opacity: 0;
+            transform: translateY(-8px) scale(0.97);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .profile-popup-card.open {
+            display: block;
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            animation: popupSlideDown 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes popupSlideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-8px) scale(0.97);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .popup-card-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .popup-card-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #4f46e5, #7c3aed);
+            color: #fff;
+            font-size: 16px;
+            font-weight: 800;
+            font-family: 'Outfit', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 14px rgba(79, 70, 229, 0.35);
+            flex-shrink: 0;
+        }
+
+        .popup-card-user {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .popup-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: #0f172a;
+            font-family: 'Outfit', sans-serif;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 2px;
+        }
+
+        .popup-role-badge {
+            display: inline-block;
+            align-self: flex-start;
+            font-size: 9.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: rgba(79, 70, 229, 0.12);
+            color: #4f46e5;
+            margin-bottom: 4px;
+        }
+
+        .popup-email {
+            font-size: 11.5px;
+            color: #475569;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .popup-card-divider {
+            height: 1px;
+            background: #f1f5f9;
+            margin: 14px -18px;
+        }
+
+        .popup-card-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .popup-meta-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .popup-meta-item .meta-label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 12px;
+            color: #475569;
+            font-weight: 500;
+        }
+
+        .popup-meta-item .meta-label i {
+            font-size: 11px;
+            color: #94a3b8;
+            width: 14px;
+            text-align: center;
+        }
+
+        .popup-meta-item .meta-value {
+            font-size: 12px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        .popup-card-actions {
+            margin-top: 2px;
+        }
+
+        .popup-logout-btn {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 14px;
+            border-radius: 11px;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+            background: rgba(239, 68, 68, 0.05);
+            color: #ef4444;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            font-family: inherit;
+        }
+
+        .popup-logout-btn:hover {
+            background: #ef4444;
+            color: #ffffff;
+            border-color: #ef4444;
+            box-shadow: 0 4px 14px rgba(239, 68, 68, 0.28);
+            transform: translateY(-1px);
+        }
+
+        .popup-logout-btn:active {
+            transform: translateY(0);
+        }
+
+        @media (max-width: 680px) {
+            .header-user-info, .header-chevron {
+                display: none;
+            }
+            .topbar-profile-trigger {
+                padding: 4px;
+                background: transparent;
+                border: none;
+                box-shadow: none;
+            }
+            .profile-popup-card {
+                right: 0;
+                width: 270px;
+            }
+        }
+    </style>
+
+</head>
+
+<body>
+
+    <div id="login-overlay" class="login-overlay">
+        <div class="login-card">
+            <div class="login-header">
+                <div class="login-badge"><i data-lucide="shield-check" style="width:28px;height:28px;"></i></div>
+                <h2>Complaints Portal</h2>
+                <p>Sign in to view student complaints</p>
+            </div>
+            <form id="login-form">
+                <div class="field-group">
+                    <i data-lucide="mail" class="field-icon"></i>
+                    <label>Email Address</label>
+                    <input type="email" id="login-email" required placeholder="you@college.edu">
+                </div>
+                <div class="field-group" style="margin-bottom:1.75rem;">
+                    <i data-lucide="lock" class="field-icon"></i>
+                    <label>Password</label>
+                    <div class="pwd-wrap">
+                        <input type="password" id="login-password" required placeholder="••••••••">
+                        <button type="button" class="pwd-toggle" id="pwd-toggle" aria-label="Show password">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary" id="login-btn"
+                    style="width: 100%; padding: 0.85rem;">Secure Login</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+    <div id="app-container">
+        <aside class="sidebar">
+            <div class="brand">
+                <div style="display:flex; align-items:center; gap:0.75rem;">
+                    <i data-lucide="alert-triangle"></i> Complaints Admin
+                </div>
+                <button id="sidebar-close-btn" class="sidebar-close-btn" type="button" aria-label="Close Menu">
+                    <i data-lucide="x" style="width:20px;height:20px;"></i>
+                </button>
+            </div>
+            <ul class="nav-list">
+                <li class="nav-item active" onclick="switchHub('dashboard')" id="nav-dashboard"><i
+                        data-lucide="layout-dashboard"></i> Dashboard</li>
+                <li class="nav-item" onclick="switchHub('today')" id="nav-today"><i data-lucide="calendar"></i> Today's
+                    Complaints</li>
+                <li class="nav-item" onclick="switchHub('view')" id="nav-view"><i data-lucide="list"></i> View
+                    Complaints</li>
+            </ul>
+            <div style="padding: 1rem; margin-top: auto;">
+                <div
+                    style="background: rgba(255, 255, 255, 0.05); border-radius: 8px; padding: 1rem; border: 1px solid rgba(255, 255, 255, 0.1);">
+                    <div
+                        style="font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; margin-bottom: 4px;">
+                        Info</div>
+                    <div style="font-size: 12px; color: #cbd5e1; font-weight: 500; line-height: 1.4;">Only
+                        Superadmins, Principals, and HODs can access this global view.</div>
+                </div>
+            </div>
+        </aside>
+
+        <div class="main-content">
+            <header class="header">
+                <div style="display: flex; align-items: center; gap: 1rem;">
+                    <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Toggle Menu">
+                        <i data-lucide="menu" style="width:20px;height:20px;"></i>
+                    </button>
+                    <h1 style="font-size: 1.5rem;">Complaints Dashboard</h1>
+                </div>
+                <div style="display: flex; gap: 12px; align-items: center;">
+                    <!-- Admin Portals Switcher -->
+                    <div class="admin-switcher-mount"></div>
+                    <!-- Profile Dropdown Container -->
+                    <div class="profile-dropdown-container" id="profile-dropdown-container">
+                        <button type="button" class="topbar-profile-trigger" id="topbar-profile-trigger" aria-haspopup="true" aria-expanded="false" onclick="toggleProfilePopup(event)">
+                            <div class="header-avatar" id="header-avatar">U</div>
+                            <div class="header-user-info">
+                                <span class="header-user-name" id="display-name">Loading...</span>
+                                <span class="header-user-role" id="display-role">Role</span>
+                            </div>
+                            <i class="fa-solid fa-chevron-down header-chevron" id="header-profile-chevron"></i>
+                        </button>
+
+                        <!-- Profile Popup Card -->
+                        <div class="profile-popup-card" id="profile-popup-card">
+                            <div class="popup-card-header">
+                                <div class="popup-card-avatar" id="popup-avatar">U</div>
+                                <div class="popup-card-user">
+                                    <div class="popup-name" id="popup-user-name">Loading...</div>
+                                    <span class="popup-role-badge" id="popup-user-role">Super Admin</span>
+                                    <div class="popup-email" id="popup-user-email">admin@college.edu</div>
+                                </div>
+                            </div>
+
+                            <div class="popup-card-divider"></div>
+
+                            <div class="popup-card-meta">
+                                <div class="popup-meta-item">
+                                    <span class="meta-label"><i class="fa-solid fa-shield-halved"></i> Role Scope</span>
+                                    <span class="meta-value" id="popup-access-level">Complaints Admin</span>
+                                </div>
+                                <div class="popup-meta-item">
+                                    <span class="meta-label"><i class="fa-solid fa-circle-check"></i> Session</span>
+                                    <span class="meta-value" style="color: #10b981; font-weight: 600;"><i class="fa-solid fa-circle" style="font-size: 7px; margin-right: 4px;"></i> Active</span>
+                                </div>
+                            </div>
+
+                            <div class="popup-card-divider"></div>
+
+                            <div class="popup-card-actions">
+                                <button type="button" class="popup-logout-btn" id="topbar-logout-btn" onclick="logout()">
+                                    <i class="fa-solid fa-arrow-right-from-bracket"></i>
+                                    <span>Log Out</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-area">
+                <div id="hub-dashboard" class="hub-section">
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: rgba(59, 130, 246, 0.1); color: #3b82f6;">
+                                <i data-lucide="list"></i>
+                            </div>
+                            <div>
+                                <div class="stat-label">Total Complaints</div>
+                                <div class="stat-value" id="stat-total" style="color: #334155;">0</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;">
+                                <i data-lucide="clock"></i>
+                            </div>
+                            <div>
+                                <div class="stat-label">Open</div>
+                                <div class="stat-value" id="stat-open" style="color: #f59e0b;">0</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
+                                <i data-lucide="check-circle"></i>
+                            </div>
+                            <div>
+                                <div class="stat-label">Resolved</div>
+                                <div class="stat-value" id="stat-resolved" style="color: #10b981;">0</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon" style="background: rgba(239, 68, 68, 0.1); color: #ef4444;">
+                                <i data-lucide="x-circle"></i>
+                            </div>
+                            <div>
+                                <div class="stat-label">Pending / Dismissed</div>
+                                <div class="stat-value" id="stat-dismissed" style="color: #ef4444;">0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div> <!-- Closes hub-dashboard -->
+
+                <div id="hub-view" class="hub-section" style="display: none;">
+                    <div class="filters-area">
+                        <div class="filter-group">
+                            <label>Institute *</label>
+                            <select id="filter-institute">
+                                <option value="">Select Institute</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Academic Year *</label>
+                            <select id="filter-year" disabled>
+                                <option value="">Select Year</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Department</label>
+                            <select id="filter-dept" disabled>
+                                <option value="">All Departments</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Class</label>
+                            <select id="filter-class" disabled>
+                                <option value="">All Classes</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Semester</label>
+                            <select id="filter-sem" disabled>
+                                <option value="">All Semesters</option>
+                            </select>
+                        </div>
+                        <div class="filter-group" id="filter-group-range">
+                            <label>Date Range</label>
+                            <div style="display:flex; gap: 0.5rem; align-items:center;">
+                                <input type="date" id="filter-date-start">
+                                <span style="color:var(--slate); font-size:12px; font-weight: 600;">to</span>
+                                <input type="date" id="filter-date-end">
+                            </div>
+                        </div>
+                        <div class="filter-group" id="filter-group-single" style="display: none;">
+                            <label>Date</label>
+                            <input type="date" id="filter-date-single">
+                        </div>
+                        <div class="filter-group">
+                            <button class="btn btn-primary" onclick="fetchComplaints()"
+                                style="height: 42px; margin-top: 1.25rem;"><i data-lucide="search" size="16"></i>
+                                Fetch</button>
+                        </div>
+                    </div>
+
+                    <div class="table-container">
+                        <div class="table-scroll">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th>Student</th>
+                                        <th>Raised By</th>
+                                        <th>Dept / Class</th>
+                                        <th>Title</th>
+                                        <th>Status</th>
+                                        <th style="text-align: right;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-body">
+                                    <tr>
+                                        <td colspan="7"
+                                            style="text-align:center; padding: 4rem; color: #94a3b8;">
+                                            <div style="margin-bottom:1rem;"><i data-lucide="loader" class="lucide-spin"
+                                                    size="40" style="color:#4f46e5; opacity:0.5;"></i>
+                                            </div>
+                                            <div style="font-weight:700; font-size:1.1rem; color:#1e293b; margin-bottom: 0.25rem;">
+                                                Loading Complaints...</div>
+                                            <div style="font-size:0.875rem;">Please wait while we fetch the records.
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="pagination-controls" class="pagination-bar" style="display: none;">
+                            <span id="page-info"
+                                style="font-size: 0.875rem; color: var(--text-muted); font-weight: 600;">Showing 0 to 0
+                                of 0</span>
+                            <div style="display: flex; gap: 0.5rem;">
+                                <button class="btn btn-outline btn-sm" id="btn-prev" onclick="changePage(-1)"
+                                    disabled><i data-lucide="chevron-left" style="width:14px;height:14px;"></i>
+                                    Previous</button>
+                                <button class="btn btn-outline btn-sm" id="btn-next" onclick="changePage(1)"
+                                    disabled>Next <i data-lucide="chevron-right"
+                                        style="width:14px;height:14px;"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="details-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i data-lucide="file-text" style="width:18px;height:18px;color:var(--primary-color);"></i> Complaint
+                    Details</h3>
+                <button class="close-btn"
+                    onclick="document.getElementById('details-modal').classList.remove('active')"><i
+                        data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+                <div
+                    style="display: flex; justify-content: space-between; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border-color);">
+                    <div>
+                        <div
+                            style="font-size: 11px; font-weight: 700; color: var(--slate); text-transform: uppercase; letter-spacing: 0.5px;">
+                            Student</div>
+                        <div id="modal-student"
+                            style="font-weight: 700; font-size: 16px; margin-top: 6px; color: var(--text-main);"></div>
+                        <div id="modal-roll"
+                            style="font-size: 13px; color: var(--slate); font-weight: 500; margin-top: 2px;"></div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div
+                            style="font-size: 11px; font-weight: 700; color: var(--slate); text-transform: uppercase; letter-spacing: 0.5px;">
+                            Raised By</div>
+                        <div id="modal-teacher"
+                            style="font-weight: 700; font-size: 16px; margin-top: 6px; color: var(--text-main);"></div>
+                        <div id="modal-date"
+                            style="font-size: 13px; color: var(--slate); font-weight: 500; margin-top: 2px;"></div>
+                    </div>
+                </div>
+                <div style="margin-bottom: 1.5rem;">
+                    <div
+                        style="font-size: 11px; font-weight: 700; color: var(--slate); text-transform: uppercase; letter-spacing: 0.5px;">
+                        Title</div>
+                    <div id="modal-title"
+                        style="font-size: 18px; font-weight: 800; margin-top: 6px; color: var(--text-main);"></div>
+                </div>
+                <div>
+                    <div
+                        style="font-size: 11px; font-weight: 700; color: var(--slate); text-transform: uppercase; margin-bottom: 8px; letter-spacing: 0.5px;">
+                        Description</div>
+                    <div id="modal-desc"
+                        style="background: #f8fafc; padding: 16px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); font-size: 14px; line-height: 1.6; white-space: pre-wrap; color: var(--slate); font-weight: 500;">
+                    </div>
+                </div>
+                <!-- View Only Mode: Actions Hidden -->
+                <div id="modal-actions"
+                    style="display: none; gap: 0.75rem; margin-top: 1.75rem; padding-top: 1.5rem; border-top: 1px solid var(--border-color);">
+                </div>
+                <input type="hidden" id="modal-id">
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = 'https://nlaubmgnlzzrieybrkak.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sYXVibWdubHp6cmlleWJya2FrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxMjg4NjQsImV4cCI6MjA5OTcwNDg2NH0.rPHyUX403TnEvnJ0BiFd2cC97yMnnlr9GAgcdUbsRCE';
+        try {
+            if (!localStorage.getItem('onecollege_auth_token') && localStorage.getItem('jspmapp_auth_token')) {
+                localStorage.setItem('onecollege_auth_token', localStorage.getItem('jspmapp_auth_token'));
+            }
+        } catch(e) {}
+        const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            auth: { storageKey: 'onecollege_auth_token', autoRefreshToken: true, persistSession: true }
+        });
+
+        let currentSession = null;
+        let cache = { institutes: [], academicYears: [], departments: [], classes: [], semesters: [] };
+        window.currentUserRole = null;
+        window.currentUserInstitutes = [];
+        window.currentUserDepartments = [];
+
+        lucide.createIcons();
+
+        // --- PASSWORD SHOW/HIDE ---
+        function initPwdToggle() {
+            const btn = document.getElementById('pwd-toggle');
+            const input = document.getElementById('login-password');
+            if (!btn || !input) return;
+            btn.addEventListener('click', () => {
+                const show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                btn.innerHTML = `<i data-lucide="${show ? 'eye-off' : 'eye'}"></i>`;
+                btn.title = show ? 'Hide password' : 'Show password';
+                lucide.createIcons();
+                input.focus();
+            });
+        }
+        initPwdToggle();
+
+        // --- AVATAR HELPERS ---
+        const AVATAR_COLORS = ['#4318ff', '#f59e0b', '#10b981', '#ef4444', '#06b6d4', '#8b5cf6', '#ec4899', '#f97316'];
+        function initials(name) {
+            if (!name) return '?';
+            return name.trim().split(/\s+/).slice(0, 2).map(w => (w[0] || '').toUpperCase()).join('');
+        }
+        function avatarColor(name) {
+            let h = 0;
+            for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+            return AVATAR_COLORS[h % AVATAR_COLORS.length];
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            const icon = type === 'success' ? 'check-circle' : 'alert-circle';
+            toast.innerHTML = `<i data-lucide="${icon}"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => { toast.remove(); }, 4500);
+        }
+
+        function toggleMobileSidebar(open) {
+            const sidebar = document.querySelector('.sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (!sidebar) return;
+            if (open === undefined) {
+                sidebar.classList.toggle('mobile-open');
+            } else if (open) {
+                sidebar.classList.add('mobile-open');
+            } else {
+                sidebar.classList.remove('mobile-open');
+            }
+            if (backdrop) {
+                backdrop.classList.toggle('active', sidebar.classList.contains('mobile-open'));
+            }
+        }
+
+        function switchHub(hub) {
+            document.getElementById('nav-dashboard').classList.remove('active');
+            document.getElementById('nav-view').classList.remove('active');
+            const navToday = document.getElementById('nav-today');
+            if (navToday) navToday.classList.remove('active');
+
+            document.getElementById('hub-dashboard').style.display = 'none';
+            document.getElementById('hub-view').style.display = 'none';
+
+            if (hub === 'dashboard') {
+                document.getElementById('nav-dashboard').classList.add('active');
+                document.getElementById('hub-dashboard').style.display = 'block';
+            } else if (hub === 'view') {
+                document.getElementById('nav-view').classList.add('active');
+                document.getElementById('hub-view').style.display = 'block';
+                document.getElementById('filter-group-range').style.display = 'flex';
+                document.getElementById('filter-group-single').style.display = 'none';
+                window.currentViewMode = 'view';
+            } else if (hub === 'today') {
+                if (navToday) navToday.classList.add('active');
+                document.getElementById('hub-view').style.display = 'block';
+                document.getElementById('filter-group-range').style.display = 'none';
+                document.getElementById('filter-group-single').style.display = 'flex';
+                window.currentViewMode = 'today';
+                document.getElementById('filter-date-single').value = new Date().toISOString().split('T')[0];
+                setTimeout(fetchComplaints, 100);
+            }
+
+            // Close sidebar on mobile if open
+            const sidebar = document.querySelector('.sidebar');
+            if (sidebar && sidebar.classList.contains('mobile-open')) {
+                sidebar.classList.remove('mobile-open');
+                const backdrop = document.getElementById('sidebar-backdrop');
+                if (backdrop) backdrop.classList.remove('active');
+            }
+        }
+
+        function initMobileNav() {
+            const sidebar = document.querySelector('.sidebar');
+            if (sidebar && window.innerWidth <= 1024) {
+                sidebar.classList.remove('mobile-open');
+                const backdrop = document.getElementById('sidebar-backdrop');
+                if (backdrop) backdrop.classList.remove('active');
+            }
+            document.getElementById('mobile-menu-btn')?.addEventListener('click', () => toggleMobileSidebar(true));
+            document.getElementById('sidebar-close-btn')?.addEventListener('click', () => toggleMobileSidebar(false));
+            document.getElementById('sidebar-backdrop')?.addEventListener('click', () => toggleMobileSidebar(false));
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initMobileNav);
+        } else {
+            initMobileNav();
+        }
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 1024) toggleMobileSidebar(false);
+        });
+
+        // --- AUTH ---
+        let _dataLoading = false;
+        supabaseClient.auth.getSession().then(({ data: { session } }) => {
+            if (session) { if (!_dataLoading) { _dataLoading = true; initDashboard(session); } }
+            else showLogin();
+        });
+
+        supabaseClient.auth.onAuthStateChange((event, session) => {
+            if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+                if (!_dataLoading) { _dataLoading = true; initDashboard(session); }
+            } else if (event === 'SIGNED_OUT') { _dataLoading = false; showLogin(); }
+        });
+
+        function showLogin() {
+            document.getElementById('login-overlay').classList.remove('hidden');
+            document.getElementById('app-container').classList.remove('visible');
+        }
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            const btn = document.getElementById('login-btn');
+
+            btn.disabled = true; btn.innerText = 'Logging in...';
+            const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) {
+                showToast('Login failed: ' + error.message, 'error');
+                btn.disabled = false; btn.innerText = 'Secure Login';
+            }
+        });
+
+        async function logout() {
+            await supabaseClient.auth.signOut();
+            showLogin();
+        }
+        window.logout = logout;
+
+        // --- TOPBAR PROFILE POPUP CONTROLS ---
+        function toggleProfilePopup(e) {
+            if (e) e.stopPropagation();
+            const popup = document.getElementById('profile-popup-card');
+            const trigger = document.getElementById('topbar-profile-trigger');
+            if (!popup) return;
+            const isOpen = popup.classList.toggle('open');
+            if (trigger) {
+                trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                trigger.classList.toggle('active', isOpen);
+            }
+        }
+        window.toggleProfilePopup = toggleProfilePopup;
+
+        function closeProfilePopup() {
+            const popup = document.getElementById('profile-popup-card');
+            const trigger = document.getElementById('topbar-profile-trigger');
+            if (popup && popup.classList.contains('open')) {
+                popup.classList.remove('open');
+                if (trigger) {
+                    trigger.setAttribute('aria-expanded', 'false');
+                    trigger.classList.remove('active');
+                }
+            }
+        }
+        window.closeProfilePopup = closeProfilePopup;
+
+        document.addEventListener('click', (e) => {
+            const container = document.getElementById('profile-dropdown-container');
+            if (container && !container.contains(e.target)) {
+                closeProfilePopup();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeProfilePopup();
+        });
+
+        // --- INIT DASHBOARD & ROLE LOGIC ---
+        async function initDashboard(session) {
+            currentSession = session;
+            const authUserId = session.user.id;
+
+            const { data: profile } = await supabaseClient.from('profiles').select('id, full_name').eq('auth_user_id', authUserId).maybeSingle();
+            if (!profile) { showToast('Profile not found.', 'error'); return; }
+            const profileId = profile.id;
+
+            // Role Check
+            let isAuthorized = false;
+            let resolvedRole = null;
+            try {
+                const { data: ctx } = await supabaseClient.rpc('get_caller_context', { p_auth_user_id: authUserId });
+                if (ctx && ctx.role && ctx.role !== 'UNKNOWN') resolvedRole = ctx.role;
+            } catch(e) {}
+
+            if (!resolvedRole) {
+                try {
+                    const { data: sysRole } = await supabaseClient.from('system_roles').select('role').eq('profile_id', profileId).maybeSingle();
+                    if (sysRole?.role) resolvedRole = sysRole.role;
+                } catch(e) {}
+            }
+
+            if (!resolvedRole) {
+                const metaRole = session?.user?.user_metadata?.role || session?.user?.app_metadata?.role;
+                const emailLower = (session?.user?.email || '').toLowerCase();
+                if (metaRole === 'SUPERADMIN' || emailLower.includes('superadmin') || emailLower.startsWith('super.')) {
+                    resolvedRole = 'SUPERADMIN';
+                }
+            }
+
+            if (resolvedRole === 'SUPERADMIN') {
+                isAuthorized = true;
+                window.currentUserRole = 'SUPERADMIN';
+                try {
+                    await supabaseClient.from('system_roles').upsert([{ profile_id: profileId, role: 'SUPERADMIN' }], { onConflict: 'profile_id' });
+                } catch(e) {}
+            } else {
+                const { data: staffRoles } = await supabaseClient.from('staff_admissions')
+                    .select('id, role, institute_id')
+                    .eq('profile_id', profileId)
+                    .is('deleted_at', null);
+
+                if (staffRoles && staffRoles.length > 0) {
+                    const allowedRoles = ['PRINCIPAL', 'HOD'];
+                    const priority = { 'PRINCIPAL': 2, 'HOD': 1 };
+                    let maxPriority = 0;
+
+                    for (let staff of staffRoles) {
+                        if (allowedRoles.includes(staff.role)) {
+                            isAuthorized = true;
+                            window.currentUserInstitutes.push(staff.institute_id);
+                            if (priority[staff.role] > maxPriority) { maxPriority = priority[staff.role]; window.currentUserRole = staff.role; }
+
+                            const { data: deptAsg } = await supabaseClient.from('department_assignments')
+                                .select('department_id')
+                                .eq('staff_admission_id', staff.id).is('deleted_at', null);
+                            if (deptAsg) deptAsg.forEach(d => window.currentUserDepartments.push(d.department_id));
+                        }
+                    }
+                }
+            }
+
+            if (!isAuthorized) {
+                showToast('Access Denied. You do not have permission to view this dashboard.', 'error');
+                return;
+            }
+
+            // Populate Topbar & Profile Popup UI
+            const displayName = profile?.full_name || 'Admin User';
+            const userEmail = session?.user?.email || '';
+            const initials = displayName.split(' ').filter(Boolean).map(s => s[0]).join('').toUpperCase().slice(0, 2) || (window.currentUserRole ? window.currentUserRole[0] : 'A');
+
+            if (document.getElementById('display-name')) document.getElementById('display-name').textContent = displayName;
+            if (document.getElementById('display-role')) document.getElementById('display-role').textContent = window.currentUserRole;
+            if (document.getElementById('header-avatar')) document.getElementById('header-avatar').textContent = initials;
+            if (document.getElementById('popup-avatar')) document.getElementById('popup-avatar').textContent = initials;
+            if (document.getElementById('popup-user-name')) document.getElementById('popup-user-name').textContent = displayName;
+            if (document.getElementById('popup-user-role')) document.getElementById('popup-user-role').textContent = window.currentUserRole;
+            if (document.getElementById('popup-user-email')) document.getElementById('popup-user-email').textContent = userEmail;
+            if (document.getElementById('popup-access-level')) {
+                document.getElementById('popup-access-level').textContent = (window.currentUserRole === 'SUPERADMIN') ? 'Full System Control' : 'Complaints Admin';
+            }
+
+            // Safe legacy fallback if elements still exist anywhere
+            if (document.getElementById('role-badge-text')) document.getElementById('role-badge-text').innerText = window.currentUserRole;
+            if (document.getElementById('sidebar-user-name')) document.getElementById('sidebar-user-name').innerText = displayName;
+            if (document.getElementById('sidebar-user-role')) document.getElementById('sidebar-user-role').innerText = window.currentUserRole;
+            if (document.getElementById('sidebar-avatar')) document.getElementById('sidebar-avatar').innerText = initials;
+
+            document.getElementById('login-overlay').classList.add('hidden');
+            document.getElementById('app-container').classList.add('visible');
+
+            await loadCache();
+            setupFiltersBasedOnRole();
+        }
+
+        async function loadCache() {
+            const [inst, years, depts, classes, sems] = await Promise.all([
+                supabaseClient.from('institutes').select('id, institute_name').order('institute_name'),
+                supabaseClient.from('academic_years').select('id, institute_id, year_name, is_current'),
+                supabaseClient.from('departments').select('id, institute_id, department_name').order('department_name'),
+                supabaseClient.from('classes').select('id, department_id, class_name').order('class_name'),
+                supabaseClient.from('semesters').select('id, class_id, semester_name').order('semester_name')
+            ]);
+            cache.institutes = inst.data || [];
+            cache.academicYears = years.data || [];
+            cache.departments = depts.data || [];
+            cache.classes = classes.data || [];
+            cache.semesters = sems.data || [];
+        }
+
+        function setupFiltersBasedOnRole() {
+            const elInst = document.getElementById('filter-institute');
+            const elYear = document.getElementById('filter-year');
+            const elDept = document.getElementById('filter-dept');
+            const elClass = document.getElementById('filter-class');
+            const elSem = document.getElementById('filter-sem');
+
+            // Removed default date filters so it fetches all records initially
+
+            if (window.currentUserRole === 'SUPERADMIN') {
+                populateDropdown(elInst, cache.institutes, 'institute_name', 'Select Institute');
+                elInst.disabled = false;
+            } else if (window.currentUserRole === 'PRINCIPAL') {
+                const assignedInst = window.currentUserInstitutes[0];
+                const instData = cache.institutes.filter(i => i.id === assignedInst);
+                populateDropdown(elInst, instData, 'institute_name', '');
+                elInst.value = assignedInst;
+                elInst.disabled = true;
+                handleInstituteChange(assignedInst);
+            } else if (window.currentUserRole === 'HOD') {
+                const assignedInst = window.currentUserInstitutes[0];
+                const instData = cache.institutes.filter(i => i.id === assignedInst);
+                populateDropdown(elInst, instData, 'institute_name', '');
+                elInst.value = assignedInst;
+                elInst.disabled = true;
+
+                // Handle years for this inst
+                const years = cache.academicYears.filter(y => y.institute_id === assignedInst);
+                populateDropdown(elYear, years, 'year_name', 'Select Year');
+                elYear.disabled = false;
+                const currYear = years.find(y => y.is_current);
+                if (currYear) elYear.value = currYear.id;
+
+                // Handle assigned departments
+                const assignedDepts = cache.departments.filter(d => window.currentUserDepartments.includes(d.id));
+                populateDropdown(elDept, assignedDepts, 'department_name', 'Select Department');
+                elDept.disabled = false;
+                if (assignedDepts.length === 1) {
+                    elDept.value = assignedDepts[0].id;
+                    handleDeptChange(assignedDepts[0].id);
+                }
+            }
+
+            // Events
+            elInst.addEventListener('change', (e) => { handleInstituteChange(e.target.value); fetchComplaints(); });
+            elDept.addEventListener('change', (e) => { handleDeptChange(e.target.value); fetchComplaints(); });
+            elClass.addEventListener('change', (e) => { handleClassChange(e.target.value); fetchComplaints(); });
+
+            elYear.addEventListener('change', fetchComplaints);
+            elSem.addEventListener('change', fetchComplaints);
+            document.getElementById('filter-date-start').addEventListener('change', fetchComplaints);
+            document.getElementById('filter-date-end').addEventListener('change', fetchComplaints);
+            document.getElementById('filter-date-single').addEventListener('change', fetchComplaints);
+
+            // Auto-fetch if institute and year are ready
+            if (elInst.value && elYear.value) {
+                fetchComplaints();
+            }
+        }
+
+        function handleInstituteChange(instId) {
+            const elYear = document.getElementById('filter-year');
+            const elDept = document.getElementById('filter-dept');
+            if (!instId) { elYear.disabled = true; elDept.disabled = true; return; }
+
+            const years = cache.academicYears.filter(y => y.institute_id === instId);
+            populateDropdown(elYear, years, 'year_name', 'Select Year');
+            elYear.disabled = false;
+            const curr = years.find(y => y.is_current);
+            if (curr) elYear.value = curr.id;
+
+            const depts = cache.departments.filter(d => d.institute_id === instId);
+            populateDropdown(elDept, depts, 'department_name', 'All Departments');
+            elDept.disabled = false;
+        }
+
+        function handleDeptChange(deptId) {
+            const elClass = document.getElementById('filter-class');
+            if (!deptId) { elClass.disabled = true; return; }
+
+            const classes = cache.classes.filter(c => c.department_id === deptId);
+            populateDropdown(elClass, classes, 'class_name', 'All Classes');
+            elClass.disabled = false;
+        }
+
+        function handleClassChange(classId) {
+            const elSem = document.getElementById('filter-sem');
+            if (!classId) { elSem.disabled = true; return; }
+
+            const sems = cache.semesters.filter(s => s.class_id === classId);
+            populateDropdown(elSem, sems, 'semester_name', 'All Semesters');
+            elSem.disabled = false;
+        }
+
+        function populateDropdown(selectEl, dataList, nameField, placeholder) {
+            let html = placeholder ? `<option value="">${placeholder}</option>` : '';
+            dataList.forEach(item => html += `<option value="${item.id}">${item[nameField]}</option>`);
+            selectEl.innerHTML = html;
+        }
+
+        // --- PAGINATION STATE ---
+        let currentPage = 1;
+        const limitPerPage = 10;
+        let totalRecords = 0;
+
+        function changePage(delta) {
+            currentPage += delta;
+            fetchComplaints(false);
+        }
+
+        // --- FETCH COMPLAINTS ---
+        async function fetchComplaints(resetPage = true) {
+            if (resetPage) currentPage = 1;
+
+            const instId = document.getElementById('filter-institute').value;
+            const yearId = document.getElementById('filter-year').value;
+            const deptId = document.getElementById('filter-dept').value;
+            const classId = document.getElementById('filter-class').value;
+            const semId = document.getElementById('filter-sem').value;
+
+            let start, end;
+            if (window.currentViewMode === 'today') {
+                start = document.getElementById('filter-date-single').value;
+                end = document.getElementById('filter-date-single').value;
+            } else {
+                start = document.getElementById('filter-date-start').value;
+                end = document.getElementById('filter-date-end').value;
+            }
+
+            if (!instId) {
+                showToast("Institute is required", "error");
+                return;
+            }
+
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = `
+                <tr><td colspan="7" style="text-align:center; padding: 4rem; color: var(--text-muted);">
+                    <div style="margin-bottom:1rem;"><i data-lucide="loader" class="fa-spin" size="40" style="color:var(--primary-color); opacity:0.5;"></i></div>
+                    <div style="font-weight:600; font-size:1.1rem; color:var(--text-main);">Loading Complaints...</div>
+                    <div style="font-size:0.875rem;">Please wait while we fetch the records.</div>
+                </td></tr>
+            `;
+            lucide.createIcons();
+
+            const from = (currentPage - 1) * limitPerPage;
+            const to = from + limitPerPage - 1;
+
+            try {
+                // 1. Fetch exactly the page we need with exact count
+                let query = supabaseClient.from('student_complaints').select(`
+                    id, created_at, title, description, status,
+                    student_enrolments(roll_no, student_admissions(profiles!student_admissions_profile_id_fkey(full_name))),
+                    profiles!student_complaints_teacher_profile_id_fkey(full_name),
+                    departments(department_name), classes(class_name)
+                `, { count: 'exact' })
+                    .eq('institute_id', instId)
+                    .is('deleted_at', null)
+                    .order('created_at', { ascending: false })
+                    .range(from, to);
+
+                if (yearId) query = query.eq('academic_year_id', yearId);
+                if (deptId) query = query.eq('department_id', deptId);
+                if (classId) query = query.eq('class_id', classId);
+                if (semId) query = query.eq('semester_id', semId);
+
+                if (start) query = query.gte('created_at', start + 'T00:00:00Z');
+                if (end) query = query.lte('created_at', end + 'T23:59:59Z');
+
+                if (window.currentUserRole === 'HOD' && !deptId) {
+                    query = query.in('department_id', window.currentUserDepartments);
+                }
+
+                const { data, count, error } = await query;
+                if (error) throw error;
+
+                totalRecords = count || 0;
+
+                // 2. Fetch lightweight stats only on reset (to avoid extra queries on page change)
+                if (resetPage) {
+                    const buildStatQuery = () => {
+                        let q = supabaseClient.from('student_complaints').select('id', { count: 'exact', head: true })
+                            .eq('institute_id', instId).is('deleted_at', null);
+                        if (yearId) q = q.eq('academic_year_id', yearId);
+                        if (deptId) q = q.eq('department_id', deptId);
+                        if (classId) q = q.eq('class_id', classId);
+                        if (semId) q = q.eq('semester_id', semId);
+                        if (start) q = q.gte('created_at', start + 'T00:00:00Z');
+                        if (end) q = q.lte('created_at', end + 'T23:59:59Z');
+                        if (window.currentUserRole === 'HOD' && !deptId) q = q.in('department_id', window.currentUserDepartments);
+                        return q;
+                    };
+
+                    const [{ count: sOpen }, { count: sRes }, { count: sDis }] = await Promise.all([
+                        buildStatQuery().eq('status', 'OPEN'),
+                        buildStatQuery().eq('status', 'RESOLVED'),
+                        buildStatQuery().eq('status', 'DISMISSED')
+                    ]);
+
+                    document.getElementById('stat-total').innerText = totalRecords;
+                    document.getElementById('stat-open').innerText = sOpen || 0;
+                    document.getElementById('stat-resolved').innerText = sRes || 0;
+                    document.getElementById('stat-dismissed').innerText = sDis || 0;
+                }
+
+                let html = '';
+
+                if (!data || data.length === 0) {
+                    html = '<tr><td colspan="7" style="text-align:center; padding: 4rem; color:var(--text-muted);"><div style="margin-bottom:1rem;"><i data-lucide="inbox" size="48" style="color:var(--primary-color); opacity:0.3;"></i></div><div style="font-weight:700; font-size:1.25rem; color:var(--text-main);">No Complaints Found</div><div style="font-size:0.95rem; margin-top: 4px;">Try adjusting your filters or date range.</div></td></tr>';
+                } else {
+                    data.forEach(c => {
+                        const dateObj = new Date(c.created_at);
+                        const dStr = dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+                        const tStr = dateObj.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true });
+
+                        const student = c.student_enrolments?.student_admissions?.profiles?.full_name || 'N/A';
+                        const roll = c.student_enrolments?.roll_no || 'N/A';
+                        const teacher = c.profiles?.full_name || 'N/A';
+                        const dept = c.departments?.department_name || '';
+                        const cls = c.classes?.class_name || '';
+                        const ctx = `${dept} ${cls ? '• ' + cls : ''}`;
+
+                        let badge = '';
+                        if (c.status === 'OPEN') badge = `<span class="badge badge-open">OPEN</span>`;
+                        else if (c.status === 'RESOLVED') badge = `<span class="badge badge-resolved">RESOLVED</span>`;
+                        else badge = `<span class="badge badge-dismissed">DISMISSED</span>`;
+
+                        html += `
+                            <tr style="transition: all 0.2s;">
+                                <td><div style="font-weight:600; color:var(--text-main);">${dStr}</div><div style="font-size:11px;color:var(--text-muted); margin-top:2px;">${tStr}</div></td>
+                                <td>
+                                    <div class="stu-cell" style="display:flex; align-items:center; gap:10px;">
+                                        <span class="stu-ava" style="background:${avatarColor(student)}; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 12px; font-weight: bold;">${initials(student)}</span>
+                                        <div><div style="font-weight:700; color:var(--text-main);">${student}</div><div style="font-size:12px;color:var(--text-muted); margin-top:2px;">Roll: ${roll}</div></div>
+                                    </div>
+                                </td>
+                                <td><div style="font-weight:600;">${teacher}</div></td>
+                                <td><span class="dept-chip">${ctx}</span></td>
+                                <td style="font-weight:600; color:var(--text-main); max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${c.title}">${c.title}</td>
+                                <td>${badge}</td>
+                                <td style="text-align:right;">
+                                    <button class="btn btn-outline btn-sm" onclick="viewDetails('${c.id}')"><i data-lucide="eye" size="14"></i> View</button>
+                                </td>
+                            </tr>
+                        `;
+                    });
+                }
+
+                tbody.innerHTML = html;
+                lucide.createIcons();
+                window.complaintsData = data;
+
+                // Update Pagination UI
+                document.getElementById('pagination-controls').style.display = 'flex';
+                document.getElementById('page-info').innerText = totalRecords > 0
+                    ? `Showing ${from + 1} to ${Math.min(to + 1, totalRecords)} of ${totalRecords}`
+                    : `Showing 0 to 0 of 0`;
+
+                document.getElementById('btn-prev').disabled = currentPage === 1;
+                document.getElementById('btn-next').disabled = to + 1 >= totalRecords;
+
+            } catch (e) {
+                console.error(e);
+                tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding: 2rem; color:var(--danger-color); font-weight: 600;">Error fetching data: ${e.message || JSON.stringify(e)}</td></tr>`;
+            }
+        }
+
+        function viewDetails(id) {
+            const comp = window.complaintsData.find(c => c.id === id);
+            if (!comp) return;
+
+            const dateObj = new Date(comp.created_at);
+            const formattedDate = dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) + ' at ' + dateObj.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit', hour12: true });
+
+            document.getElementById('modal-id').value = comp.id;
+            document.getElementById('modal-student').innerText = comp.student_enrolments?.student_admissions?.profiles?.full_name || 'N/A';
+            document.getElementById('modal-roll').innerText = 'Roll No: ' + (comp.student_enrolments?.roll_no || 'N/A');
+            document.getElementById('modal-teacher').innerText = comp.profiles?.full_name || 'N/A';
+            document.getElementById('modal-date').innerText = formattedDate;
+            document.getElementById('modal-title').innerText = comp.title;
+            document.getElementById('modal-desc').innerText = comp.description;
+
+            const actionsDiv = document.getElementById('modal-actions');
+            if (window.currentUserRole === 'SUPERADMIN' || window.currentUserRole === 'PRINCIPAL') {
+                actionsDiv.style.display = 'flex';
+                actionsDiv.innerHTML = `
+                    <button class="btn btn-outline" style="flex: 1; border-color: #f59e0b; color: #f59e0b;" onclick="updateStatus('${comp.id}', 'OPEN')">Mark OPEN</button>
+                    <button class="btn btn-outline" style="flex: 1; border-color: #ef4444; color: #ef4444;" onclick="updateStatus('${comp.id}', 'DISMISSED')">DISMISS</button>
+                    <button class="btn btn-primary" style="flex: 1; background: #10b981;" onclick="updateStatus('${comp.id}', 'RESOLVED')">Mark RESOLVED</button>
+                `;
+            } else {
+                actionsDiv.style.display = 'block';
+                actionsDiv.innerHTML = `<span style="color:var(--text-muted); font-size:13px; font-weight:500;">Note: Only Principal or Admin can change status.</span>`;
+            }
+
+            document.getElementById('details-modal').classList.add('active');
+        }
+
+        async function updateStatus(id, status) {
+            if (!confirm(`Update complaint status to ${status}?`)) return;
+            try {
+                const { error } = await supabaseClient.from('student_complaints').update({ status, updated_at: new Date().toISOString() }).eq('id', id);
+                if (error) throw error;
+                showToast('Status updated', 'success');
+                document.getElementById('details-modal').classList.remove('active');
+                // Refresh current page only
+                fetchComplaints(false);
+            } catch (e) {
+                console.error(e);
+                showToast('Failed to update status', 'error');
+            }
+        }
+    </script>
+    <script src="assets/js/logger.js?v=20261105_v22"></script>
+    <script src="assets/js/saved_accounts.js"></script>
+    <script src="assets/js/admin_switcher.js"></script>
+</body>
+
+</html>

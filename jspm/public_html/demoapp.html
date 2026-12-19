@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Teacher Home</title>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+    <style>
+        :root {
+            --bg1: #fffdf6;
+            --bg2: #fdeeb0;
+            --ink: #1a1a1a;
+            --mute: #6b6b6b;
+            --card: #fff;
+            --line: #ececec;
+            --red: #d93a3a;
+            --amber: #f5b800;
+            --sh: 0 4px 14px rgba(60, 50, 0, .08);
+            color-scheme: light;
+            box-sizing: border-box
+        }
+
+        @media (prefers-color-scheme:dark) {
+            :root:not([data-theme="light"]) {
+                --bg1: #16140c;
+                --bg2: #2b2410;
+                --ink: #f5f2e8;
+                --mute: #a9a595;
+                --card: #211e14;
+                --line: #34301f;
+                --sh: 0 4px 14px rgba(0, 0, 0, .35);
+                color-scheme: dark
+            }
+        }
+
+        :root[data-theme="dark"] {
+            --bg1: #16140c;
+            --bg2: #2b2410;
+            --ink: #f5f2e8;
+            --mute: #a9a595;
+            --card: #211e14;
+            --line: #34301f;
+            --sh: 0 4px 14px rgba(0, 0, 0, .35);
+            color-scheme: dark
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0
+        }
+
+        body {
+            font-family: Inter, system-ui, sans-serif;
+            color: var(--ink);
+            background: linear-gradient(200deg, var(--bg2) 0%, var(--bg1) 40%) var(--bg1);
+            min-height: 100vh
+        }
+
+        .app {
+            width: 100%;
+            padding: 0
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: calc(env(safe-area-inset-top, 0px) + 16px) max(16px, calc((100% - 440px)/2 + 16px)) 28px;
+            background: linear-gradient(135deg, #a78bfa 0%, #7c3aed 55%, #4c1d95 100%);
+            border-radius: 0 0 36px 36px;
+            box-shadow: 0 10px 24px rgba(124, 58, 237, .4)
+        }
+
+        .campus {
+            min-width: 0
+        }
+
+        .campus .mono {
+            font-family: "JetBrains Mono", ui-monospace, monospace;
+            font-size: 10px;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: rgba(255, 255, 255, .78);
+            display: block
+        }
+
+        .campus b {
+            color: #fff;
+            display: block;
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis
+        }
+
+        .icons {
+            display: flex;
+            gap: 8px
+        }
+
+        .ib {
+            position: relative;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 0;
+            background: var(--card);
+            box-shadow: var(--sh);
+            color: var(--ink);
+            display: grid;
+            place-items: center;
+            cursor: pointer;
+            padding: 0
+        }
+
+        .ib svg {
+            width: 20px;
+            height: 20px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round
+        }
+
+        .ib .dot {
+            position: absolute;
+            top: 9px;
+            right: 10px;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--red);
+            border: 2px solid var(--card);
+            box-sizing: content-box
+        }
+
+        .ib:focus-visible {
+            outline: 3px solid var(--amber);
+            outline-offset: 2px
+        }
+
+        .chips {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding: 16px 16px 8px max(16px, calc((100% - 440px)/2 + 16px));
+            scroll-padding-left: 16px;
+            scroll-snap-type: x proximity;
+            scrollbar-width: none
+        }
+
+        .chips::-webkit-scrollbar {
+            display: none
+        }
+
+        .chip {
+            flex: 0 0 auto;
+            scroll-snap-align: start;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 13px;
+            border-radius: 12px;
+            border: 1.5px solid var(--line);
+            background: var(--card);
+            color: var(--ink);
+            font: 600 13px Inter, system-ui, sans-serif;
+            box-shadow: 0 2px 8px rgba(60, 50, 0, .07);
+            cursor: pointer;
+            white-space: nowrap
+        }
+
+        .chip svg {
+            width: 16px;
+            height: 16px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.9;
+            stroke-linecap: round;
+            stroke-linejoin: round
+        }
+
+        .chip.on {
+            background: #7c3aed;
+            border-color: #7c3aed;
+            color: #fff
+        }
+
+        .chip:focus-visible {
+            outline: 3px solid var(--amber);
+            outline-offset: 2px
+        }
+
+        .tabbar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            margin: 0;
+            background: var(--card);
+            border-radius: 22px 22px 0 0;
+            box-shadow: 0 -8px 24px rgba(27, 60, 130, .14);
+            padding: 8px 10px calc(env(safe-area-inset-bottom, 0px) + 8px)
+        }
+
+        .tabbar div {
+            display: flex;
+            gap: 6px;
+            margin: 0
+        }
+
+        .tab {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            height: 58px;
+            border-radius: 18px;
+            background: none;
+            border: 0;
+            color: var(--mute);
+            font: 700 11px Inter, system-ui, sans-serif;
+            cursor: pointer
+        }
+
+        .tab span {
+            display: grid;
+            place-items: center
+        }
+
+        .tab svg {
+            width: 23px;
+            height: 23px;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.9;
+            stroke-linecap: round;
+            stroke-linejoin: round
+        }
+
+        .tab em {
+            font-style: normal
+        }
+
+        .tab.on {
+            background: #7c3aed;
+            color: #fff
+        }
+
+        .tab:focus-visible {
+            outline: 3px solid var(--amber);
+            outline-offset: 2px
+        }
+
+        @media (prefers-reduced-motion:no-preference) {
+            .tab {
+                transition: background .2s, color .2s
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="app">
+        <header>
+            <div class="campus">
+                <span class="mono">Teacher</span>
+                <b>Greenfield Campus</b>
+            </div>
+            <div class="icons">
+                <button class="ib" aria-label="My ID card">
+                    <svg viewBox="0 0 24 24">
+                        <rect x="3" y="5" width="18" height="14" rx="3" />
+                        <circle cx="9" cy="11" r="2" />
+                        <path d="M6 16c.6-1.5 1.8-2 3-2s2.4.5 3 2M14.5 10h4M14.5 13h3" />
+                    </svg>
+                </button>
+                <button class="ib" aria-label="Scan QR code">
+                    <svg viewBox="0 0 24 24">
+                        <path
+                            d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" />
+                        <rect x="8" y="8" width="3" height="3" />
+                        <rect x="13" y="8" width="3" height="3" />
+                        <rect x="8" y="13" width="3" height="3" />
+                        <path d="M13 13h3v3" />
+                    </svg>
+                </button>
+                <button class="ib" aria-label="Notifications, new">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4" />
+                    </svg><i class="dot"></i>
+                </button>
+                <button class="ib" aria-label="Profile">
+                    <svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M4.5 20c1-3.5 4-5 7.5-5s6.5 1.5 7.5 5" />
+                    </svg>
+                </button>
+            </div>
+        </header>
+        <nav class="chips" aria-label="Quick sections">
+            <button class="chip on" aria-pressed="true"><svg viewBox="0 0 24 24">
+                    <path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17" />
+                </svg>Today’s task</button>
+            <button class="chip" aria-pressed="false"><svg viewBox="0 0 24 24">
+                    <rect x="4" y="5" width="16" height="15" rx="3" />
+                    <path d="M8 3v4M16 3v4M9 13l2 2 4-4" />
+                </svg>Attendance</button>
+            <button class="chip" aria-pressed="false"><svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="8.5" />
+                    <path d="M12 7.5V12l3 2" />
+                </svg>Timetable</button>
+            <button class="chip" aria-pressed="false"><svg viewBox="0 0 24 24">
+                    <path d="M5 4.5h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10" />
+                </svg>Homework</button>
+        </nav>
+    </main>
+    <nav class="tabbar" aria-label="Main">
+        <div>
+            <button class="tab on" aria-current="page"><span><svg viewBox="0 0 24 24">
+                        <path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" />
+                    </svg></span><em>Home</em></button>
+            <button class="tab"><span><svg viewBox="0 0 24 24">
+                        <rect x="4" y="4" width="7" height="7" rx="2" />
+                        <rect x="13" y="4" width="7" height="7" rx="2" />
+                        <rect x="4" y="13" width="7" height="7" rx="2" />
+                        <rect x="13" y="13" width="7" height="7" rx="2" />
+                    </svg></span><em>Hub</em></button>
+            <button class="tab"><span><svg viewBox="0 0 24 24">
+                        <path d="M5 20V10M12 20V4M19 20v-7" />
+                    </svg></span><em>Report</em></button>
+            <button class="tab"><span><svg viewBox="0 0 24 24">
+                        <circle cx="12" cy="8" r="4" />
+                        <path d="M4.5 20c1-3.5 4-5 7.5-5s6.5 1.5 7.5 5" />
+                    </svg></span><em>Profile</em></button>
+        </div>
+    </nav>
+    <script>
+        (function () { var t = document.querySelectorAll('.tab'); t.forEach(function (b) { b.addEventListener('click', function () { t.forEach(function (x) { x.classList.remove('on'); x.removeAttribute('aria-current') }); b.classList.add('on'); b.setAttribute('aria-current', 'page') }) }) })();
+    </script>
+    <script>
+        (function () { var c = document.querySelectorAll('.chip'); c.forEach(function (b) { b.addEventListener('click', function () { c.forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-pressed', 'false') }); b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }) }) }) })();
+    </script>
+</body>
+
+</html>

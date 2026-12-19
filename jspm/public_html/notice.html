@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notice Board</title>
+  <link rel="icon" href="data:,">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    :root {
+        --bg-color: #f4f7fe;
+        --surface-color: rgba(255, 255, 255, 0.75);
+        --surface-solid: #ffffff;
+        --primary-color: #4318FF;
+        --primary-hover: #3311db;
+        --text-main: #1B2559;
+        --text-muted: #A3AED0;
+        --border-color: rgba(226, 232, 240, 0.6);
+        --danger-color: #EE5D50;
+        --success-color: #01B574;
+        --warning-color: #FFCE20;
+        --radius: 20px;
+        --radius-sm: 12px;
+        --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.02);
+        --shadow-md: 0 18px 40px rgba(112, 144, 176, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+        font-family: 'Inter', sans-serif;
+        background-color: var(--bg-color);
+        background-image: radial-gradient(circle at 100% 0%, #e0e7ff 0%, transparent 25%),
+                          radial-gradient(circle at 0% 100%, #e0e7ff 0%, transparent 25%);
+        background-attachment: fixed;
+        color: var(--text-main);
+        display: flex; height: 100vh; overflow: hidden;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4, h5, h6 { font-family: 'Outfit', sans-serif; font-weight: 700; color: var(--text-main); }
+
+    /* Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* AUTH OVERLAY */
+    .login-overlay {
+        position: fixed; inset: 0; background: rgba(244, 247, 254, 0.85); backdrop-filter: blur(12px);
+        z-index: 1000; display: flex; align-items: center; justify-content: center; transition: opacity 0.4s ease;
+    }
+    .login-overlay.hidden { opacity: 0; pointer-events: none; }
+    .login-card {
+        background: var(--surface-solid); padding: 3rem 2.5rem; border-radius: 24px;
+        box-shadow: var(--shadow-md); width: 100%; max-width: 420px; border: 1px solid var(--border-color);
+    }
+    .login-header { text-align: center; margin-bottom: 2.5rem; }
+    .login-header i { color: var(--primary-color); width: 48px; height: 48px; margin-bottom: 1rem; }
+    .login-header h2 { font-size: 1.75rem; letter-spacing: -0.02em; }
+    .login-header p { color: var(--text-muted); font-size: 0.9rem; margin-top: 0.5rem; }
+
+    /* Layout */
+    #app-container { display: flex; width: 100%; height: 100vh; opacity: 0; transition: opacity 0.5s ease; }
+    #app-container.visible { opacity: 1; }
+
+    .sidebar {
+        width: 280px; background: var(--surface-solid); border-right: 1px solid var(--border-color);
+        display: flex; flex-direction: column; padding: 2rem 1.5rem; z-index: 10;
+    }
+    .brand { 
+        font-family: 'Outfit', sans-serif; font-size: 1.5rem; font-weight: 800; color: var(--primary-color); 
+        margin-bottom: 3rem; display: flex; align-items: center; justify-content: space-between; 
+    }
+    
+    .nav-list { display: flex; flex-direction: column; gap: 0.5rem; flex: 1; list-style: none; }
+    .nav-item {
+        display: flex; align-items: center; gap: 1rem; padding: 0.875rem 1rem; border-radius: var(--radius-sm);
+        color: var(--text-muted); text-decoration: none; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: all 0.2s;
+    }
+    .nav-item:hover { color: var(--primary-color); background: rgba(67, 24, 255, 0.05); transform: translateX(4px); }
+    .nav-item.active { color: var(--primary-color); background: rgba(67, 24, 255, 0.1); font-weight: 700; }
+
+    .main-content { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    
+    .header {
+        height: 76px; padding: 0 2rem; display: flex; align-items: center; justify-content: space-between;
+        background: rgba(255,255,255,0.4); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); 
+        border-bottom: 1px solid var(--border-color); flex-shrink: 0; z-index: 5;
+    }
+    .header-title { font-family: 'Outfit', sans-serif; font-size: 1.4rem; font-weight: 700; color: var(--text-main); }
+    
+    .user-profile { display: flex; align-items: center; gap: 1rem; }
+    .user-email { font-size: 0.875rem; font-weight: 500; color: var(--text-muted); }
+    
+    .content-body { flex: 1; overflow-y: auto; padding: 2rem; }
+    
+    /* Filters */
+    .filters-area {
+        background: var(--surface-color); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+        padding: 1.25rem 1.5rem; border-radius: var(--radius); box-shadow: var(--shadow-sm); 
+        display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: center;
+        margin-bottom: 1.5rem; border: 1px solid var(--border-color);
+    }
+    .filter-group { display: flex; flex-direction: column; gap: 0.4rem; flex: 1; min-width: 200px; }
+    .filter-group label {
+        font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    
+    /* Forms & Inputs */
+    select, input[type="text"], input[type="email"], input[type="password"], input[type="date"], input[type="number"], textarea {
+        padding: 0.75rem 1rem; background: #f8fafc; border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm); font-family: inherit; font-size: 0.9rem; color: var(--text-main);
+        font-weight: 500; transition: all 0.2s; outline: none; width: 100%;
+    }
+    select:focus, input:focus, textarea:focus {
+        border-color: var(--primary-color); background: #fff; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+    }
+    select:disabled { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; }
+
+    /* Buttons */
+    .btn {
+        padding: 0.6rem 1.25rem; border-radius: var(--radius-sm); font-weight: 600; font-size: 0.875rem;
+        cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+        border: none; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; pointer-events: none; }
+    .btn-primary { background: linear-gradient(135deg, var(--primary-color), var(--primary-hover)); color: white; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3); }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4); }
+    .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); }
+    .btn-outline:hover { background: #f1f5f9; border-color: #cbd5e1; }
+    .btn-danger { background: #fee2e2; color: var(--danger-color); }
+    .btn-danger:hover { background: #fecaca; }
+
+    /* Notice Cards (Premium Look) */
+    .notice-card {
+        background: var(--surface-color); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+        border: 1px solid var(--border-color); border-radius: var(--radius);
+        padding: 1.75rem; margin-bottom: 1.25rem; box-shadow: var(--shadow-sm); position: relative;
+        transition: transform 0.2s, box-shadow 0.2s; overflow: hidden;
+    }
+    .notice-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: #cbd5e1; }
+    .notice-card::before {
+        content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 100%; background: var(--primary-color);
+        border-radius: 4px 0 0 4px;
+    }
+    
+    .notice-title { font-size: 1.35rem; font-weight: 700; margin-bottom: 0.75rem; color: var(--text-main); font-family: 'Outfit', sans-serif; padding-right: 80px; }
+    .notice-meta {
+        font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem; display: flex; gap: 1.25rem; align-items: center; flex-wrap: wrap;
+    }
+    .notice-meta span { display: flex; align-items: center; gap: 0.4rem; }
+    
+    .notice-content {
+        font-size: 0.95rem; line-height: 1.65; color: #334155; white-space: pre-wrap; padding-top: 1rem; border-top: 1px solid #f1f5f9;
+    }
+    
+    .notice-actions { position: absolute; top: 1.5rem; right: 1.5rem; display: flex; gap: 0.5rem; }
+    
+    /* Badges */
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; display: inline-flex; align-items: center; gap: 4px;}
+    .badge-role { background: rgba(67, 24, 255, 0.1); color: var(--primary-color); }
+    .badge-inst { background: rgba(5, 205, 153, 0.1); color: var(--secondary-color); }
+    .badge-date { background: #f1f5f9; color: var(--text-muted); }
+
+    /* Forms */
+    .card { background: var(--surface-color); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 1px solid var(--border-color); border-radius: var(--radius); box-shadow: var(--shadow-md); }
+    .form-group { margin-bottom: 1.5rem; }
+    .form-group label { display: block; margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 600; color: var(--text-main); }
+    .form-row { display: flex; gap: 1.5rem; flex-wrap: wrap; }
+    .form-row .form-group { flex: 1; min-width: 250px; }
+    
+    .checkbox-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 0.75rem; margin-top: 0.75rem;
+        background: #f8fafc; padding: 1.25rem; border-radius: var(--radius-sm); border: 1px solid var(--border-color);
+    }
+    .checkbox-item { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; color: var(--text-main); cursor: pointer; user-select: none; font-weight: 500; }
+    .checkbox-item input[type="checkbox"] {
+        width: 18px; height: 18px; accent-color: var(--primary-color); cursor: pointer;
+        border-radius: 4px; border: 1px solid var(--border-color);
+    }
+    
+    /* TOASTS */
+    .toast-container { position: fixed; bottom: 2rem; right: 2rem; z-index: 1000; display: flex; flex-direction: column; gap: 0.75rem; }
+    .toast {
+        background: var(--surface-color); border-left: 4px solid var(--primary-color); border-radius: 8px; padding: 1rem 1.5rem;
+        box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 1rem; color: var(--text-main); font-weight: 600;
+        animation: slideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards, fadeOut 0.3s forwards 4s;
+    }
+    .toast.success { border-color: var(--secondary-color); }
+    .toast.error { border-color: var(--danger-color); }
+    .toast.success i { color: var(--secondary-color); }
+    .toast.error i { color: var(--danger-color); }
+    @keyframes slideIn { from { transform: translateX(120%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes fadeOut { to { opacity: 0; transform: translateY(10px); pointer-events: none; } }
+
+    .hidden { display: none !important; }
+
+    /* ===== MOBILE CONTROLS ===== */
+    .mobile-menu-btn {
+      display: none; background: transparent; border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm); padding: 0.5rem; cursor: pointer; color: var(--text-main);
+      align-items: center; justify-content: center; transition: all 0.2s;
+    }
+    .mobile-menu-btn:hover { background: #f1f5f9; color: var(--primary-color); }
+    .sidebar-close-btn {
+      display: none; background: transparent; border: none; cursor: pointer; color: var(--text-muted);
+      padding: 0.35rem; border-radius: var(--radius-sm); align-items: center; justify-content: center; transition: all 0.2s;
+    }
+    .sidebar-close-btn:hover { color: var(--danger-color); background: #fee2e2; }
+    .sidebar-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(2px);
+      z-index: 999; display: none; opacity: 0; transition: opacity 0.3s ease;
+    }
+    .sidebar-backdrop.active { display: block; opacity: 1; }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 1024px) {
+      .mobile-menu-btn { display: inline-flex !important; }
+      .sidebar-close-btn { display: inline-flex !important; }
+      
+      .sidebar {
+        position: fixed !important; top: 0 !important; left: 0 !important; bottom: 0 !important;
+        z-index: 10000 !important; transform: translateX(-100%) !important;
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        box-shadow: 4px 0 30px rgba(0,0,0,0.25) !important; width: 280px !important;
+      }
+      .sidebar.mobile-open { transform: translateX(0) !important; }
+      .brand { justify-content: space-between !important; }
+      .header { padding: 1rem 1.5rem !important; gap: 1rem !important; justify-content: space-between !important; }
+      .header-title { font-size: 1.25rem !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .content-body { padding: 1rem !important; }
+      .filters-area { flex-direction: column !important; align-items: stretch !important;}
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Login Overlay -->
+  <div class="login-overlay" id="login-overlay">
+    <div class="login-card">
+      <div class="login-header">
+        <i data-lucide="bell"></i>
+        <h2>Notice Board</h2>
+        <p>Sign in to view and manage notices</p>
+      </div>
+      <form id="login-form">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="login-email" class="form-control" required placeholder="name@college.edu">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-password" class="form-control" required placeholder="••••••••">
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 1rem;" id="login-btn">
+          Sign In
+        </button>
+        <div id="login-error" class="error-msg" style="text-align: center; margin-top: 1rem;"></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+  <div id="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div style="display:flex; align-items:center; gap:0.75rem;">
+          <i data-lucide="bell"></i> Notice Board
+        </div>
+        <button id="sidebar-close-btn" class="sidebar-close-btn" type="button" aria-label="Close Menu">
+            <i data-lucide="x" style="width:20px;height:20px;"></i>
+        </button>
+      </div>
+      <ul class="nav-list">
+        <li class="nav-item active" onclick="switchTab('view-notices', this)">
+          <i data-lucide="list"></i> View Notices
+        </li>
+        <li class="nav-item" id="nav-create-notice" onclick="switchTab('create-notice', this)" style="display:none;">
+          <i data-lucide="plus-circle"></i> Post Notice
+        </li>
+      </ul>
+      <div style="padding: 1rem;">
+        <button class="btn btn-outline" style="width: 100%; justify-content: center;" onclick="logout()">
+          <i data-lucide="log-out"></i> Logout
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <header class="header">
+        <div style="display:flex; align-items:center; gap:1rem;">
+            <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="Toggle Menu">
+                <i data-lucide="menu" style="width:20px;height:20px;"></i>
+            </button>
+            <div class="header-title" id="page-title">Notices</div>
+        </div>
+        <div class="user-profile">
+          <div style="text-align: right;">
+            <div style="font-weight: 600; font-size: 0.95rem;" id="user-name">User Name</div>
+            <div class="user-email" id="user-role">Role</div>
+          </div>
+          <div style="width: 40px; height: 40px; border-radius: 50%; background: var(--primary-color); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold;" id="user-initials">
+            U
+          </div>
+        </div>
+      </header>
+
+      <div class="content-body" style="padding: 2rem; overflow-y: auto; height: calc(100vh - 80px);">
+        
+        <!-- View Notices -->
+        <div id="view-notices" class="view-section">
+            <div class="filters-area" style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
+                <div class="filter-group" style="flex:1;">
+                    <label>Institute Filter</label>
+                    <select id="filter-institute" class="form-control">
+                        <option value="">Select Institute</option>
+                    </select>
+                </div>
+                <div class="filter-group" style="flex:1;">
+                    <label>Academic Year Filter</label>
+                    <select id="filter-year" class="form-control">
+                        <option value="">Select Academic Year</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div id="notices-container">
+                <p style="color: var(--text-muted);">Loading notices...</p>
+            </div>
+        </div>
+        
+        <!-- Create Notice -->
+        <div id="create-notice" class="view-section hidden">
+            <div class="card" style="max-width: 800px; margin: 0 auto; background: var(--surface-color); padding: 2rem; border-radius: var(--radius); box-shadow: var(--shadow-sm);">
+                <h3 style="margin-bottom: 1.5rem; color: var(--primary-color);">Publish New Notice</h3>
+                <form id="form-create-notice">
+                    <div class="form-row">
+                        <div class="form-group" style="flex:1;">
+                            <label><i data-lucide="building" style="width:14px;height:14px;vertical-align:middle;margin-right:4px;"></i> Institute *</label>
+                            <select id="notice-institute" class="form-control" required>
+                                <option value="">Select Institute</option>
+                            </select>
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label><i data-lucide="calendar" style="width:14px;height:14px;vertical-align:middle;margin-right:4px;"></i> Academic Year *</label>
+                            <select id="notice-year" class="form-control" required>
+                                <option value="">Select Academic Year</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i data-lucide="type" style="width:14px;height:14px;vertical-align:middle;margin-right:4px;"></i> Title *</label>
+                        <input type="text" id="notice-title" class="form-control" required placeholder="Enter notice title">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label><i data-lucide="file-text" style="width:14px;height:14px;vertical-align:middle;margin-right:4px;"></i> Content *</label>
+                        <textarea id="notice-content" class="form-control" rows="6" required placeholder="Enter notice details..."></textarea>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group" style="flex:1;">
+                            <label><i data-lucide="clock" style="width:14px;height:14px;vertical-align:middle;margin-right:4px;"></i> Expiration Date (Optional)</label>
+                            <input type="date" id="notice-expiry" class="form-control">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group" style="margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                        <label><i data-lucide="users" style="width:14px;height:14px;vertical-align:middle;margin-right:4px;"></i> Target Audience (Roles) *</label>
+                        <div class="checkbox-grid" id="notice-roles-container">
+                            <label class="checkbox-item"><input type="checkbox" value="ALL" onchange="toggleAllRoles(this)"> All Roles</label>
+                            <label class="checkbox-item"><input type="checkbox" value="PRINCIPAL" class="role-cb"> Principals</label>
+                            <label class="checkbox-item"><input type="checkbox" value="DEAN" class="role-cb"> Deans</label>
+                            <label class="checkbox-item"><input type="checkbox" value="HOD" class="role-cb"> HODs</label>
+                            <label class="checkbox-item"><input type="checkbox" value="TEACHER" class="role-cb"> Teachers</label>
+                            <label class="checkbox-item"><input type="checkbox" value="STUDENT" class="role-cb"> Students</label>
+                            <label class="checkbox-item"><input type="checkbox" value="ACCOUNTANT" class="role-cb"> Accounts</label>
+                            <label class="checkbox-item"><input type="checkbox" value="LIBRARY_MANAGER" class="role-cb"> Library</label>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group" style="margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                        <label><i data-lucide="layers" style="width:14px;height:14px;vertical-align:middle;margin-right:4px;"></i> Target Departments (Optional, leave empty for all)</label>
+                        <div class="checkbox-grid" id="notice-depts-container">
+                            <span style="color:var(--text-muted); font-size:13px;">Select Institute first</span>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 2rem; display: flex; gap: 1rem; justify-content: flex-end;">
+                        <button type="button" class="btn btn-outline" onclick="document.getElementById('form-create-notice').reset()">Clear</button>
+                        <button type="submit" class="btn btn-primary" id="btn-publish-notice">
+                            <i data-lucide="send"></i> Publish Notice
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+      </div>
+    </main>
+  </div>
+
+  <!-- Toasts -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script>
+    (function () {
+      const SUPABASE_URL = 'https://nlaubmgnlzzrieybrkak.supabase.co';
+      const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5sYXVibWdubHp6cmlleWJya2FrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQxMjg4NjQsImV4cCI6MjA5OTcwNDg2NH0.rPHyUX403TnEvnJ0BiFd2cC97yMnnlr9GAgcdUbsRCE';
+      let supabase, currentUser, currentProfile, currentSession, currentRole, currentRank;
+
+      const RANK_MAP = {
+        'SUPERADMIN': 1, 'TRUSTEE': 2, 'PRINCIPAL': 3, 'DEAN': 3, 'VICE_PRINCIPAL': 4,
+        'ADMIN': 5, 'HOD': 5, 'STAFF_MANAGER': 6, 'TEACHER': 7,
+        'ACCOUNTANT': 7, 'CASHIER': 7, 'LIBRARY_MANAGER': 7, 'LIBRARY_CLERK': 8, 'STUDENT': 9
+      };
+
+      const cache = { institutes: [], academicYears: [], departments: [] };
+
+      function toggleMobileSidebar(open) {
+        const sidebar = document.querySelector('.sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        if (!sidebar) return;
+        if (open === undefined) {
+          sidebar.classList.toggle('mobile-open');
+        } else if (open) {
+          sidebar.classList.add('mobile-open');
+        } else {
+          sidebar.classList.remove('mobile-open');
+        }
+        if (backdrop) {
+          backdrop.classList.toggle('active', sidebar.classList.contains('mobile-open'));
+        }
+      }
+
+      function initMobileNav() {
+        const sidebar = document.querySelector('.sidebar');
+        if (sidebar && window.innerWidth <= 1024) {
+          sidebar.classList.remove('mobile-open');
+          const backdrop = document.getElementById('sidebar-backdrop');
+          if (backdrop) backdrop.classList.remove('active');
+        }
+        document.getElementById('mobile-menu-btn')?.addEventListener('click', () => toggleMobileSidebar(true));
+        document.getElementById('sidebar-close-btn')?.addEventListener('click', () => toggleMobileSidebar(false));
+        document.getElementById('sidebar-backdrop')?.addEventListener('click', () => toggleMobileSidebar(false));
+      }
+      
+      window.addEventListener('resize', () => {
+        if (window.innerWidth > 1024) toggleMobileSidebar(false);
+      });
+
+      window.addEventListener('DOMContentLoaded', () => {
+        initMobileNav();
+        lucide.createIcons();
+        try {
+          if (!localStorage.getItem('onecollege_auth_token') && localStorage.getItem('jspmapp_auth_token')) {
+            localStorage.setItem('onecollege_auth_token', localStorage.getItem('jspmapp_auth_token'));
+          }
+        } catch(e) {}
+        supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+            auth: {
+                storageKey: 'onecollege_auth_token',
+                autoRefreshToken: true,
+                persistSession: true,
+            }
+        });
+
+        supabase.auth.getSession().then(({ data: { session } }) => {
+          if (session) {
+            handleSession(session);
+          }
+        });
+
+        supabase.auth.onAuthStateChange((event, session) => {
+          if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+            handleSession(session);
+          } else if (event === 'SIGNED_OUT') {
+            document.getElementById('app-container').classList.remove('visible');
+            document.getElementById('login-overlay').classList.remove('hidden');
+          }
+        });
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const email = document.getElementById('login-email').value;
+          const password = document.getElementById('login-password').value;
+          const btn = document.getElementById('login-btn');
+          const errEl = document.getElementById('login-error');
+
+          btn.disabled = true; btn.textContent = 'Signing In...';
+          errEl.style.display = 'none';
+
+          const { error } = await supabase.auth.signInWithPassword({ email, password });
+          if (error) {
+            errEl.textContent = error.message;
+            errEl.style.display = 'block';
+            btn.disabled = false; btn.textContent = 'Sign In';
+          }
+        });
+        
+        document.getElementById('notice-institute').addEventListener('change', (e) => {
+            const instId = e.target.value;
+            const depts = cache.departments.filter(d => d.institute_id === instId);
+            const container = document.getElementById('notice-depts-container');
+            if (depts.length > 0) {
+                container.innerHTML = depts.map(d => `<label class="checkbox-item"><input type="checkbox" value="${d.id}" class="dept-cb"> ${d.department_name}</label>`).join('');
+            } else {
+                container.innerHTML = '<span style="color:var(--text-muted); font-size:13px;">No departments found</span>';
+            }
+            const years = cache.academicYears.filter(y => y.institute_id === instId);
+            populateDropdown('notice-year', years, 'year_name', false, 'Select Academic Year');
+        });
+
+        document.getElementById('filter-institute').addEventListener('change', (e) => {
+            const instId = e.target.value;
+            const years = cache.academicYears.filter(y => y.institute_id === instId);
+            populateDropdown('filter-year', years, 'year_name', false, 'Select Academic Year');
+            fetchNotices();
+        });
+        
+        document.getElementById('filter-year').addEventListener('change', fetchNotices);
+
+        document.getElementById('form-create-notice').addEventListener('submit', createNotice);
+      });
+
+      async function handleSession(session) {
+        currentSession = session;
+        currentUser = session.user;
+        const authUserId = currentUser.id;
+
+        try {
+          const { data: profile } = await supabase.from('profiles').select('id, full_name').eq('auth_user_id', authUserId).maybeSingle();
+          if (!profile) throw new Error("Profile not found.");
+          currentProfile = profile;
+
+          let resolvedSysRole = null;
+          try {
+              const { data: ctx } = await supabase.rpc('get_caller_context', { p_auth_user_id: authUserId });
+              if (ctx && ctx.role && ctx.role !== 'UNKNOWN') resolvedSysRole = ctx.role;
+          } catch(e) {}
+          if (!resolvedSysRole) {
+              try {
+                  const { data: sysRole } = await supabase.from('system_roles').select('role').eq('profile_id', profile.id).maybeSingle();
+                  if (sysRole?.role) resolvedSysRole = sysRole.role;
+              } catch(e) {}
+          }
+          if (!resolvedSysRole) {
+              const emailLower = (currentUser.email || '').toLowerCase();
+              const metaRole = currentUser?.user_metadata?.role || currentUser?.app_metadata?.role;
+              if (metaRole === 'SUPERADMIN' || emailLower.includes('superadmin') || emailLower.startsWith('super.')) {
+                  resolvedSysRole = 'SUPERADMIN';
+              }
+          }
+          
+          if (resolvedSysRole === 'SUPERADMIN') {
+              currentRole = 'SUPERADMIN';
+              currentRank = 1;
+              try {
+                  await supabase.from('system_roles').upsert([{ profile_id: profile.id, role: 'SUPERADMIN' }], { onConflict: 'profile_id' });
+              } catch(e) {}
+          } else {
+              const { data: staffRoles } = await supabase.from('staff_admissions').select('role').eq('profile_id', profile.id).eq('status', 'ACTIVE');
+              if (staffRoles && staffRoles.length > 0) {
+                  let highestRank = 99;
+                  let highestRole = 'UNKNOWN';
+                  staffRoles.forEach(r => {
+                      if (RANK_MAP[r.role] < highestRank) {
+                          highestRank = RANK_MAP[r.role];
+                          highestRole = r.role;
+                      }
+                  });
+                  currentRole = highestRole;
+                  currentRank = highestRank;
+              } else {
+                  const { data: studentAdmissions } = await supabase.from('student_admissions').select('id').eq('profile_id', profile.id).is('deleted_at', null);
+                  if (studentAdmissions && studentAdmissions.length > 0) {
+                      currentRole = 'STUDENT';
+                      currentRank = 9;
+                  } else {
+                      throw new Error("No active roles found for user.");
+                  }
+              }
+          }
+
+          document.getElementById('user-name').textContent = profile.full_name || 'User';
+          document.getElementById('user-role').textContent = currentRole;
+          document.getElementById('user-initials').textContent = (profile.full_name || 'U').charAt(0).toUpperCase();
+
+          document.getElementById('login-overlay').classList.add('hidden');
+          document.getElementById('app-container').classList.add('visible');
+          
+          if (currentRank <= RANK_MAP['VICE_PRINCIPAL']) {
+              document.getElementById('nav-create-notice').style.display = 'flex';
+              
+              // Filter target audience checkboxes based on role rules
+              const roleCheckboxes = document.querySelectorAll('.role-cb');
+              roleCheckboxes.forEach(cb => {
+                  const targetRank = RANK_MAP[cb.value] || 99;
+                  if (currentRole === 'SUPERADMIN') {
+                      cb.parentElement.style.display = 'inline-block';
+                  } else if (currentRole === 'PRINCIPAL') {
+                      // Principal can see everything except Principal
+                      if (cb.value === 'PRINCIPAL') {
+                          cb.parentElement.style.display = 'none';
+                      } else {
+                          cb.parentElement.style.display = 'inline-block';
+                      }
+                  } else {
+                      // VP, DEAN, etc: don't show targets of above role and same role
+                      if (targetRank <= currentRank) {
+                          cb.parentElement.style.display = 'none';
+                      } else {
+                          cb.parentElement.style.display = 'inline-block';
+                      }
+                  }
+              });
+              
+              // Hide 'All Roles' option if not superadmin/trustee (or if you prefer, only superadmin)
+              const allRolesCb = document.querySelector('input[value="ALL"]');
+              if (allRolesCb) {
+                  if (currentRank > 1) {
+                      allRolesCb.parentElement.style.display = 'none';
+                  } else {
+                      allRolesCb.parentElement.style.display = 'inline-block';
+                  }
+              }
+              
+          } else {
+              document.getElementById('nav-create-notice').style.display = 'none';
+          }
+
+          await loadCache();
+          fetchNotices();
+
+        } catch (e) {
+          console.warn("Notice access warning:", e);
+        }
+      }
+
+      async function loadCache() {
+        const [inst, yrs, depts] = await Promise.all([
+          supabase.from('institutes').select('id, institute_name').is('deleted_at', null),
+          supabase.from('academic_years').select('id, year_name, institute_id').is('deleted_at', null),
+          supabase.from('departments').select('id, department_name, institute_id').is('deleted_at', null)
+        ]);
+        cache.institutes = inst.data || [];
+        cache.academicYears = yrs.data || [];
+        cache.departments = depts.data || [];
+
+        populateDropdown('notice-institute', cache.institutes, 'institute_name', false, 'Select Institute');
+        populateDropdown('filter-institute', cache.institutes, 'institute_name', false, 'Select Institute');
+        populateDropdown('notice-year', [], 'year_name', false, 'Select Academic Year');
+        populateDropdown('filter-year', [], 'year_name', false, 'Select Academic Year');
+      }
+
+      function populateDropdown(id, dataList, nameField, includeAll = false, allText = 'Select Option') {
+        const el = document.getElementById(id);
+        if (!el) return;
+        let opts = includeAll ? `<option value="">${allText}</option>` : '<option value="">Select Option</option>';
+        el.innerHTML = opts + dataList.map(d => `<option value="${d.id}">${d[nameField]}</option>`).join('');
+      }
+
+      window.switchTab = function (tabId, element) {
+        if (window.innerWidth <= 1024) toggleMobileSidebar(false);
+        document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+        document.getElementById(tabId).classList.remove('hidden');
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        if (element) element.classList.add('active');
+        
+        let title = "Notices";
+        if(tabId === 'create-notice') title = "Post Notice";
+        document.getElementById('page-title').textContent = title;
+      }
+      
+      window.toggleAllRoles = function(cb) {
+          const roles = document.querySelectorAll('.role-cb');
+          roles.forEach(r => {
+              r.disabled = cb.checked;
+              if (cb.checked) r.checked = false;
+          });
+      }
+
+      async function fetchNotices() {
+        const container = document.getElementById('notices-container');
+        const instFilter = document.getElementById('filter-institute').value;
+        const yearFilter = document.getElementById('filter-year').value;
+        
+        try {
+            let query = supabase.from('notices')
+                .select('id, title, content, expires_at, created_at, target_roles, is_active, author:profiles!notices_author_id_fkey(full_name), institutes(institute_name)')
+                .is('deleted_at', null)
+                .order('created_at', { ascending: false })
+                .limit(50);
+                
+            if (instFilter) {
+                query = query.eq('institute_id', instFilter);
+            }
+            if (yearFilter) {
+                query = query.eq('academic_year_id', yearFilter);
+            }
+            
+            const { data, error } = await query;
+            if (error) throw error;
+            
+            if (!data || data.length === 0) {
+                container.innerHTML = '<div style="text-align:center; padding: 3rem; color: var(--text-muted); background: var(--surface-color); border-radius: var(--radius);">No notices found.</div>';
+                return;
+            }
+            
+            container.innerHTML = data.map(n => {
+                const dateStr = new Date(n.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                const expStr = n.expires_at ? new Date(n.expires_at).toLocaleDateString() : 'Never';
+                
+                // Map roles to distinct colored badges
+                let roleHTML = '';
+                if (n.target_roles && n.target_roles.length > 0) {
+                    if (n.target_roles.includes('ALL')) {
+                        roleHTML = '<span class="badge badge-inst">ALL ROLES</span>';
+                    } else {
+                        roleHTML = n.target_roles.map(r => `<span class="badge badge-role">${r}</span>`).join('');
+                    }
+                } else {
+                    roleHTML = '<span class="badge badge-inst">ALL</span>';
+                }
+                
+                const instStr = n.institutes?.institute_name || 'Global Notice';
+                const instBadge = `<span class="badge badge-inst">${instStr}</span>`;
+                
+                const deleteBtn = (currentRank === 1) ? `<button class="btn btn-outline" style="border-color: var(--danger-color); color: var(--danger-color); padding: 4px 8px; font-size: 12px; border-radius: 6px;" onclick="deleteNotice('${n.id}')" title="Delete Notice"><i data-lucide="trash-2" style="width: 14px; height: 14px;"></i></button>` : '';
+                
+                return `
+                <div class="notice-card">
+                    <div class="notice-actions">${deleteBtn}</div>
+                    <div class="notice-title">${n.title}</div>
+                    <div class="notice-meta">
+                        <span><i data-lucide="calendar" style="width:14px;height:14px; vertical-align:middle;"></i> ${dateStr}</span>
+                        <span><i data-lucide="user" style="width:14px;height:14px; vertical-align:middle;"></i> ${n.author?.full_name || 'System'}</span>
+                        ${roleHTML}
+                        ${instBadge}
+                    </div>
+                    <div class="notice-content">${n.content}</div>
+                </div>`;
+            }).join('');
+            
+            lucide.createIcons();
+        } catch (e) {
+            container.innerHTML = '<div class="error-msg">Error loading notices: ' + e.message + '</div>';
+        }
+      }
+
+      async function createNotice(e) {
+          e.preventDefault();
+          const btn = document.getElementById('btn-publish-notice');
+          btn.disabled = true;
+          btn.innerHTML = '<i data-lucide="loader-2" class="lucide-spin"></i> Publishing...';
+          lucide.createIcons();
+          
+          try {
+              const isAllRoles = document.querySelector('#notice-roles-container input[value="ALL"]').checked;
+              let targetRoles = ['ALL'];
+              if (!isAllRoles) {
+                  targetRoles = Array.from(document.querySelectorAll('.role-cb:checked')).map(cb => cb.value);
+                  if (targetRoles.length === 0) throw new Error("Please select at least one target role, or check 'All Roles'");
+              }
+              
+              const targetDepts = Array.from(document.querySelectorAll('.dept-cb:checked')).map(cb => cb.value);
+              
+              const payload = {
+                  action: 'create_notice',
+                  data: {
+                      institute_id: document.getElementById('notice-institute').value,
+                      academic_year_id: document.getElementById('notice-year').value || null,
+                      title: document.getElementById('notice-title').value,
+                      content: document.getElementById('notice-content').value,
+                      expires_at: document.getElementById('notice-expiry').value || null,
+                      target_roles: targetRoles,
+                      target_departments: targetDepts,
+                      attachments: []
+                  }
+              };
+              
+              const res = await fetch(`${SUPABASE_URL}/functions/v1/api`, {
+                  method: 'POST',
+                  headers: { 'Authorization': `Bearer ${currentSession.access_token}`, 'Content-Type': 'application/json' },
+                  body: JSON.stringify(payload)
+              });
+              
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok || !data.success) throw new Error(data.error || "Failed to publish notice");
+              
+              showToast("Notice published successfully!", "success");
+              document.getElementById('form-create-notice').reset();
+              switchTab('view-notices', document.querySelector('.nav-item'));
+              fetchNotices();
+          } catch(err) {
+              showToast(err.message, "error");
+          } finally {
+              btn.disabled = false;
+              btn.innerHTML = '<i data-lucide="send"></i> Publish Notice';
+              lucide.createIcons();
+          }
+      }
+      
+      window.deleteNotice = async function(id) {
+          if(!confirm("Are you sure you want to delete this notice?")) return;
+          try {
+              const res = await fetch(`${SUPABASE_URL}/functions/v1/api`, {
+                  method: 'POST',
+                  headers: { 'Authorization': `Bearer ${currentSession.access_token}`, 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ action: 'delete_notice', data: { notice_id: id } })
+              });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok || !data.success) throw new Error(data.error || "Failed to delete");
+              
+              showToast("Notice deleted.", "success");
+              fetchNotices();
+          } catch(err) {
+              showToast(err.message, "error");
+          }
+      };
+
+      window.logout = async () => {
+        await supabase.auth.signOut();
+      };
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.style.borderLeftColor = type === 'success' ? 'var(--success-color)' : 'var(--danger-color)';
+        toast.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle' : 'alert-circle'}" style="color: ${type === 'success' ? 'var(--success-color)' : 'var(--danger-color)'};"></i><span>${message}</span>`;
+        container.appendChild(toast);
+        lucide.createIcons();
+        requestAnimationFrame(() => toast.classList.add('show'));
+        setTimeout(() => {
+          toast.classList.remove('show');
+          setTimeout(() => toast.remove(), 300);
+        }, 3000);
+      }
+    })();
+  </script>
+  <script src="assets/js/logger.js?v=20261105_v22"></script>
+  <script src="assets/js/saved_accounts.js"></script>
+  <script src="assets/js/admin_switcher.js"></script>
+</body>
+
+</html>
